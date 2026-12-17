@@ -1,5 +1,7 @@
 # EIRANIA — PHASE 2 V2 (INDONESIA-FIRST) QUALITY CONTROL REPORT
 
+> **Audit Final Lanjutan:** Catatan minor visual & advisory `.gitignore` pada laporan ini telah ditindaklanjuti pada [PHASE_2_FINAL_AUDIT.md](../../PHASE_2_FINAL_AUDIT.md).
+
 | Field | Detail |
 | :--- | :--- |
 | **Task ID** | `EIR-P2-QC-002` |

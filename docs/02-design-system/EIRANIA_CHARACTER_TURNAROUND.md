@@ -17,9 +17,9 @@
 **Dokumen Terkait:** [Character Bible](./EIRANIA_CHARACTER_BIBLE.md) | [Expression Guide](./EIRANIA_CHARACTER_EXPRESSION_GUIDE.md) | [Animation Guide](./EIRANIA_CHARACTER_ANIMATION_GUIDE.md) | [Asset Spec](./EIRANIA_CHARACTER_ASSET_SPEC.md)
 
 **Aset Visual Referensi (2D Concept Turnaround — Bukan Model 3D Final):**
-- `CHAR_MC_BOY` (`B2` / Default: Narelo): [narelo_turnaround_sheet.jpg](../../art-source/characters/narelo_b2/narelo_turnaround_sheet.jpg) | [narelo_expression_sheet.jpg](../../art-source/characters/narelo_b2/narelo_expression_sheet.jpg)
-- `CHAR_MC_GIRL` (`G1` / Default: Talina): [talina_turnaround_sheet.jpg](../../art-source/characters/talina_g1/talina_turnaround_sheet.jpg) | [talina_expression_sheet.jpg](../../art-source/characters/talina_g1/talina_expression_sheet.jpg)
-- Perbandingan Skala, Siluet & Preview Ikon: [duo_scale_and_icon_preview.jpg](../../art-source/characters/shared/duo_scale_and_icon_preview.jpg)
+- `CHAR_MC_BOY` (`B2` / Default: Narelo): [narelo_turnaround_sheet.jpg](../../art-source/_archive/phase2_4_v1/narelo_b2/narelo_turnaround_sheet.jpg) | [narelo_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/narelo_b2/narelo_expression_sheet.jpg)
+- `CHAR_MC_GIRL` (`G1` / Default: Talina): [talina_turnaround_sheet.jpg](../../art-source/_archive/phase2_4_v1/talina_g1/talina_turnaround_sheet.jpg) | [talina_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/talina_g1/talina_expression_sheet.jpg)
+- Perbandingan Skala, Siluet & Preview Ikon: [duo_scale_and_icon_preview.jpg](../../art-source/_archive/phase2_4_v1/shared/duo_scale_and_icon_preview.jpg)
 
 ---
 
@@ -42,7 +42,7 @@ Untuk menjamin konsistensi rig humanoidal, animasi bersama, dan hitbox yang sama
 
 ## 2. Spesifikasi Turnaround `CHAR_MC_BOY` (`B2` — Default: Narelo)
 
-Mengacu pada [narelo_turnaround_sheet.jpg](../../art-source/characters/narelo_b2/narelo_turnaround_sheet.jpg) dan [narelo_expression_sheet.jpg](../../art-source/characters/narelo_b2/narelo_expression_sheet.jpg):
+Mengacu pada [narelo_turnaround_sheet.jpg](../../art-source/_archive/phase2_4_v1/narelo_b2/narelo_turnaround_sheet.jpg) dan [narelo_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/narelo_b2/narelo_expression_sheet.jpg):
 
 - **`Front` (Tampak Depan):** Kepala bulat ramah simetris, rambut hitam bergelombang menutup dahi sebagian, *aviator goggles* cokelat-kuningan di dahi, ritsleting tengah rompi *quilted* biru langit `#5AAAE3`, kaos bergaris horizontal mustard-krem, tali serut celana *joggers* zaitun, kompas bundar di pinggul kanan, sepatu bot cokelat dengan tali simetris.
 - **`Side` (Tampak Samping):** Profil hidung kecil membulat lembut (tidak tajam), dagu dan pipi montok khas anak 5 tahun, ketebalan rompi *puffer* terlihat lembut, tali kulit *goggles* melingkar miring ke bagian belakang kepala, sol bot cokelat datar di garis `0.00 m`.
@@ -54,7 +54,7 @@ Mengacu pada [narelo_turnaround_sheet.jpg](../../art-source/characters/narelo_b2
 
 ## 3. Spesifikasi Turnaround `CHAR_MC_GIRL` (`G1` — Default: Talina)
 
-Mengacu pada [talina_turnaround_sheet.jpg](../../art-source/characters/talina_g1/talina_turnaround_sheet.jpg) dan [talina_expression_sheet.jpg](../../art-source/characters/talina_g1/talina_expression_sheet.jpg):
+Mengacu pada [talina_turnaround_sheet.jpg](../../art-source/_archive/phase2_4_v1/talina_g1/talina_turnaround_sheet.jpg) dan [talina_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/talina_g1/talina_expression_sheet.jpg):
 
 - **`Front` (Tampak Depan):** Dua *twin puff buns* mengembang tinggi simetris dengan pita kuning `#F5C752` di kedua sisi, poni lembut membingkai dahi, jaket *cropped* koral-berry `#E87878` berkerah bulat terbuka menampilkan kaos krem, tali kulit selempang menyilang dari bahu kanan ke tas kompas di pinggul kiri, celana pendek cargo teal `#2F989B` di atas *inner legging* abu gelap, sneakers pastel bertali kuning.
 - **`Side` (Tampak Samping):** Ketebalan cepol belakang seimbang dengan bagian kepala depan, lengan jaket tergulung rapi di pergelangan, tas selempang menempel natural di pinggul tanpa menembus celana, profil sol sneakers menapak rata di `0.00 m`.
@@ -66,7 +66,7 @@ Mengacu pada [talina_turnaround_sheet.jpg](../../art-source/characters/talina_g1
 
 ## 4. Uji Skala Duo, Siluet & Keterbacaan Ukuran Kecil
 
-Mengacu langsung pada hasil visual [duo_scale_and_icon_preview.jpg](../../art-source/characters/shared/duo_scale_and_icon_preview.jpg):
+Mengacu langsung pada hasil visual [duo_scale_and_icon_preview.jpg](../../art-source/_archive/phase2_4_v1/shared/duo_scale_and_icon_preview.jpg):
 - **Kesetaraan Tinggi & Proporsi:** Ketika berdiri berdampingan di garis `0.0H` s.d. `2.8H` (`1.00 m`), puncak rambut `B2` dan puncak *twin puff buns* `G1` sejajar pada `1.00 m`, garis mata dan bahu identik, menegaskan kesetaraan mutlak tanpa dominasi visual satu karakter atas lainnya.
 - **Kontras Siluet:** Pada uji siluet pekat `#1F2D4D`, `CHAR_MC_BOY` langsung dikenali dari kontur rambut acak ber-*goggles* + rompi *puffer*, sedangkan `CHAR_MC_GIRL` langsung dikenali dari *twin puff buns* tinggi + *cropped jacket* + siluet celana pendek ber-*legging*.
 - **Uji Ukuran Kecil (`128px`, `64px`, `48px`):** Pada preview ubin ikon biru langit `#3AA6E8`, kepala berjarak rapat, kontras kulit hangat, pita kuning, *goggles*, rompi biru, dan jaket koral tetap terbaca jernih hingga ukuran **`48px`** (layar HP Android dan avatar kecil Parent Dashboard).

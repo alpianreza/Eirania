@@ -48,7 +48,7 @@ Seluruh karakter menggunakan kulit sawo matang hangat Indonesia, mata cokelat ha
 ### C. `CHAR_MC_GIRL_01` (`IG1` — Saran Opsional: *Kinasih*, Non-Hijab Kuncir Kuda)
 - **Kepribadian & Peran:** Lincah, ceria, imajinatif, gemar berkreasi dan menemukan pola warna-bentuk.
 - **Palet Hex Resmi:** Pita kuncir kuning `#F5C752` (titik putih/emas Nusantara), jaket cropped koral-berry `#E87878`, kaos dalam `#F8F1DE`, celana cargo teal `#2F989B` + legging pendek abu `#4A4F55`, tas selempang kompas cokelat, sneakers pastel.
-- **Detail Rambut Kuncir Kuda Satu:** Poni tipis ramah + satu *ponytail* di puncak belakang kepala agar tampak dinamis di tampak samping/belakang dan berbeda langsung dari siluet *IG3* berhijab maupun *IB1/IB3*. *(Catatan QA: lembar turnaround `IG1` memakai kontur tipis 2.5D sementara lembar ekspresinya sudah memakai rendering 3D matte-satin penuh; mesh 3D final Blender tetap mengikuti North Star 3D PBR tanpa garis tinta).*
+- **Detail Rambut Kuncir Kuda Satu:** Poni tipis ramah + satu *ponytail* di puncak belakang kepala agar tampak dinamis di tampak samping/belakang dan berbeda langsung dari siluet *IG3* berhijab maupun *IB1/IB3*. *(Terverifikasi seragam: keempat turnaround `IB1`, `IB3`, `IG1`, `IG3` serta seluruh sheet ekspresi memakai rendering 3D matte-satin PBR tanpa garis tinta 2D, dan `roster_4char_scale_and_icon_preview.jpg` disusun langsung dari turnaround & ekspresi terverifikasi tersebut).*
 
 ### D. `CHAR_MC_GIRL_02` (`IG3` — Saran Opsional: *Shafia*, Berhijab *Sporty*)
 - **Kepribadian & Peran:** Ramah, percaya diri, penyayang, suka bercerita dan mengajak bermain kosakata `id-ID`/`en-US`.

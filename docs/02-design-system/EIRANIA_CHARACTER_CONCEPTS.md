@@ -29,7 +29,7 @@
 
 ## 2. Lima Alternatif Konsep Anak Laki-Laki (`B1` s.d. `B5`)
 
-**Referensi Visual:** [mc_boy_concepts_b1_b5.jpg](../../art-source/concepts/mc_boy_concepts_b1_b5.jpg)
+**Referensi Visual:** [mc_boy_concepts_b1_b5.jpg](../../art-source/_archive/phase2_2_concepts/mc_boy_concepts_b1_b5.jpg)
 
 | Kode | Siluet & Rambut Khas | Pakaian & Aksesori | Palet Warna (Hex) | Kepribadian & Ekspresi | Arah Suara & Contoh Sapaan Bilingual |
 | :---: | :--- | :--- | :--- | :--- | :--- |
@@ -43,7 +43,7 @@
 
 ## 3. Lima Alternatif Konsep Anak Perempuan (`G1` s.d. `G5`)
 
-**Referensi Visual:** [mc_girl_concepts_g1_g5.jpg](../../art-source/concepts/mc_girl_concepts_g1_g5.jpg)
+**Referensi Visual:** [mc_girl_concepts_g1_g5.jpg](../../art-source/_archive/phase2_2_concepts/mc_girl_concepts_g1_g5.jpg)
 
 | Kode | Siluet & Rambut Khas | Pakaian & Aksesori | Palet Warna (Hex) | Kepribadian & Ekspresi | Arah Suara & Contoh Sapaan Bilingual |
 | :---: | :--- | :--- | :--- | :--- | :--- |
@@ -57,7 +57,7 @@
 
 ## 4. Uji Siluet, Proporsi & Ekspresi Wajah Bilingual
 
-**Referensi Visual:** [mc_silhouette_expression_sheet.jpg](../../art-source/concepts/mc_silhouette_expression_sheet.jpg)
+**Referensi Visual:** [mc_silhouette_expression_sheet.jpg](../../art-source/_archive/phase2_2_concepts/mc_silhouette_expression_sheet.jpg)
 
 - **Uji Keterbacaan Siluet:** Strip atas menunjukkan dua pasangan anak setinggi sama (~1:2.8) tetap langsung terbaca dan terbedakan hanya dari siluet luar (`#1F2D4D`) — terutama berkat *goggles*/topi di sisi laki-laki dan *twin puff buns*/bando-ransel daun di sisi perempuan. *(Catatan: gambar siluet mempertahankan garis aksen tipis internal agar posisi tas dan kacamata terbaca pada tahap review konsep.)*
 - **Pemetaan 6 Ekspresi Inti ke 10 State Animasi Minimum:**

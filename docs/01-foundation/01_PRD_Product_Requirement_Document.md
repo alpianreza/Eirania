@@ -18,7 +18,7 @@
 
 ## 1. Ringkasan Eksekutif & Visi Produk
 
-**EIRANIA** *(nama kerja proyek; tagline: **PLAY. EXPLORE. GROW.**)* adalah game petualangan edukasi 3D *stylized cartoon* untuk anak usia **2–7 tahun** di platform **Android Smartphone dan Tablet** yang dirancang sebagai ekosistem IP (game, animasi, cerita interaktif, dan merchandise). Berbeda dari aplikasi kuis sekolah konvensional, EIRANIA menghadirkan dunia fantasi hidup bersama **2 karakter utama anak manusia ekspresif** dengan pendekatan **Voice-First**, **Story-Based Learning**, **Bilingual Core (`id-ID` + `en-US`)**, **Adaptive Learning**, **Reward Sehat**, dan **Offline-First**.
+**EIRANIA** *(nama kerja proyek; tagline: **PLAY. EXPLORE. GROW.**)* adalah game petualangan edukasi 3D *stylized cartoon* untuk anak usia **2–7 tahun** di platform **Android Smartphone dan Tablet** yang dirancang sebagai ekosistem IP (game, animasi, cerita interaktif, dan merchandise). Berbeda dari aplikasi kuis sekolah konvensional, EIRANIA menghadirkan dunia fantasi hidup bersama **4 karakter utama anak Indonesia ekspresif** dengan pendekatan **Voice-First**, **Story-Based Learning**, **Indonesia-First + Belajar Inggris (`id-ID` + `en-US`)**, **Adaptive Learning**, **Reward Sehat**, dan **Offline-First**.
 
 ### Pilar Produk Utama
 1. **Play-First Learning:** Belajar menyatu ke dalam eksplorasi, interaksi objek 3D, cerita, dan mini-game.

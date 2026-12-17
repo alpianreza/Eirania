@@ -17,8 +17,8 @@
 **Dokumen Terkait:** [Character Bible](./EIRANIA_CHARACTER_BIBLE.md) | [Turnaround](./EIRANIA_CHARACTER_TURNAROUND.md) | [Animation Guide](./EIRANIA_CHARACTER_ANIMATION_GUIDE.md) | [Audio & Voice](../01-foundation/11_AUDIO_AND_VOICE_DIRECTION.md)
 
 **Referensi Visual:**
-- `CHAR_MC_BOY` (`B2` / Default: Narelo): [narelo_expression_sheet.jpg](../../art-source/characters/narelo_b2/narelo_expression_sheet.jpg)
-- `CHAR_MC_GIRL` (`G1` / Default: Talina): [talina_expression_sheet.jpg](../../art-source/characters/talina_g1/talina_expression_sheet.jpg)
+- `CHAR_MC_BOY` (`B2` / Default: Narelo): [narelo_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/narelo_b2/narelo_expression_sheet.jpg)
+- `CHAR_MC_GIRL` (`G1` / Default: Talina): [talina_expression_sheet.jpg](../../art-source/_archive/phase2_4_v1/talina_g1/talina_expression_sheet.jpg)
 
 ---
 

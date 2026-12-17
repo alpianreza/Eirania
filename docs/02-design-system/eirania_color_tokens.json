@@ -1,0 +1,264 @@
+{
+  "$schema": "eirania-design-tokens/v1.0",
+  "meta": {
+    "taskId": "EIR-P2-009",
+    "status": "DRAFT — PENDING USER APPROVAL",
+    "brand": "EIRANIA (PLAY. EXPLORE. GROW.)",
+    "updatedAt": "2026-12-17",
+    "wcagStandard": "WCAG 2.1 AA (>= 4.5:1 normal text, >= 3.0:1 large/UI components)",
+    "colorSpace": {
+      "ui": "sRGB",
+      "unityPipeline": "Linear Lighting + sRGB Color Textures"
+    }
+  },
+  "primitive": {
+    "brand": {
+      "sky": {
+        "500": { "value": "#3AA6E8", "note": "Core brand sky blue; pair with ink.900 (#1F2D4D) 5.06:1 AA, NEVER #FFFFFF text (2.69:1 FAIL)" },
+        "700": { "value": "#1B75B0", "note": "AA dark sky blue for Parent buttons/links with #FFFFFF text (4.98:1 AA)" }
+      },
+      "sun": {
+        "500": { "value": "#FFB703", "note": "Effort stars, reward glow, Back button bg with #1F2D4D (7.81:1 AAA)" }
+      },
+      "meadow": {
+        "500": { "value": "#52B788", "note": "Gentle nature/success fill with #1F2D4D (5.51:1 AA)" },
+        "700": { "value": "#2D7A56", "note": "AA dark meadow green with #FFFFFF text (5.21:1 AA)" }
+      },
+      "berry": {
+        "500": { "value": "#FF6B8B", "note": "Creative/celebration accent with #1F2D4D (5.02:1 AA)" },
+        "700": { "value": "#C73E5E", "note": "AA dark berry magenta with #FFFFFF text (4.91:1 AA)" }
+      },
+      "coral": {
+        "700": { "value": "#C24D3A", "note": "Parent Dashboard caution/delete warning only with #FFFFFF text (4.75:1 AA); forbidden for child wrong-answer feedback" }
+      },
+      "teal": {
+        "500": { "value": "#2F989B", "note": "G1 character accent teal; AA-Large only (3.95:1 with #1F2D4D)" },
+        "700": { "value": "#1E6E71", "note": "AA dark teal for text-bearing controls with #FFFFFF text (5.96:1 AA)" }
+      }
+    },
+    "neutral": {
+      "cream": {
+        "100": { "value": "#FFF9EF", "note": "Warm paper primary background (avoids harsh sterile #FFFFFF full-screen glare)" },
+        "50": { "value": "#FDF8EE", "note": "Soft warm plaster surface (W03 Color Village)" }
+      },
+      "white": {
+        "100": { "value": "#FFFFFF", "note": "Elevated UI card & interactive tile surface" }
+      },
+      "border": {
+        "200": { "value": "#E2D9C8", "note": "Soft warm card outline (9.73:1 vs #1F2D4D)" }
+      },
+      "ink": {
+        "900": { "value": "#1F2D4D", "note": "Primary deep navy ink (13.01:1 AAA on #FFF9EF, 13.63:1 AAA on #FFFFFF)" },
+        "600": { "value": "#4A5B7C", "note": "Secondary muted navy ink (6.51:1 AA on #FFF9EF)" }
+      }
+    },
+    "feedback": {
+      "hint": {
+        "200": { "value": "#FFE08A", "note": "Soft amber scaffolding glow (10.57:1 AAA with #1F2D4D)" }
+      }
+    }
+  },
+  "semantic": {
+    "background": {
+      "canvas": "{primitive.neutral.cream.100}",
+      "card": "{primitive.neutral.white.100}",
+      "subtitlePill": "{primitive.neutral.ink.900}",
+      "modalScrim": "rgba(31, 45, 77, 0.55)"
+    },
+    "border": {
+      "soft": "{primitive.neutral.border.200}",
+      "focus": "{primitive.brand.sky.700}",
+      "hintRing": "{primitive.brand.sun.500}",
+      "parentWarning": "{primitive.brand.coral.700}"
+    },
+    "text": {
+      "primary": "{primitive.neutral.ink.900}",
+      "secondary": "{primitive.neutral.ink.600}",
+      "onDark": "{primitive.neutral.white.100}",
+      "onSubtitlePill": "{primitive.neutral.cream.100}",
+      "onKidsPrimary": "{primitive.neutral.ink.900}",
+      "onParentPrimary": "{primitive.neutral.white.100}"
+    },
+    "action": {
+      "kidsPrimaryBg": "{primitive.brand.sky.500}",
+      "kidsPrimaryFg": "{primitive.neutral.ink.900}",
+      "kidsRewardBg": "{primitive.brand.sun.500}",
+      "kidsRewardFg": "{primitive.neutral.ink.900}",
+      "kidsCelebrateBg": "{primitive.brand.berry.500}",
+      "kidsCelebrateFg": "{primitive.neutral.ink.900}",
+      "parentPrimaryBg": "{primitive.brand.sky.700}",
+      "parentPrimaryFg": "{primitive.neutral.white.100}",
+      "parentSecondaryBg": "{primitive.brand.teal.700}",
+      "parentSecondaryFg": "{primitive.neutral.white.100}"
+    },
+    "status": {
+      "kidsCorrectBg": "{primitive.brand.meadow.500}",
+      "kidsCorrectFg": "{primitive.neutral.ink.900}",
+      "kidsGentleHintBg": "{primitive.feedback.hint.200}",
+      "kidsGentleHintFg": "{primitive.neutral.ink.900}",
+      "parentSuccessBg": "{primitive.brand.meadow.700}",
+      "parentSuccessFg": "{primitive.neutral.white.100}",
+      "parentCautionBg": "{primitive.brand.coral.700}",
+      "parentCautionFg": "{primitive.neutral.white.100}",
+      "parentHighlightBg": "{primitive.brand.berry.700}",
+      "parentHighlightFg": "{primitive.neutral.white.100}"
+    }
+  },
+  "component": {
+    "hud": {
+      "backButton": {
+        "background": "{semantic.action.kidsRewardBg}",
+        "foreground": "{semantic.action.kidsRewardFg}",
+        "border": "{semantic.border.soft}",
+        "minHitboxDp": 72
+      },
+      "replayAudioButton": {
+        "background": "{semantic.action.kidsPrimaryBg}",
+        "foreground": "{semantic.action.kidsPrimaryFg}",
+        "minHitboxDp": 72
+      },
+      "parentGateButton": {
+        "background": "{semantic.background.canvas}",
+        "foreground": "{semantic.text.secondary}",
+        "border": "{semantic.border.soft}",
+        "minHitboxDp": 56
+      },
+      "subtitlePill": {
+        "background": "{semantic.background.subtitlePill}",
+        "foreground": "{semantic.text.onSubtitlePill}"
+      },
+      "choiceTile": {
+        "defaultBg": "{semantic.background.card}",
+        "defaultFg": "{semantic.text.primary}",
+        "defaultBorder": "{semantic.border.soft}",
+        "hintGlowBg": "{semantic.status.kidsGentleHintBg}",
+        "hintGlowRing": "{semantic.border.hintRing}",
+        "correctBg": "{semantic.status.kidsCorrectBg}",
+        "correctFg": "{semantic.status.kidsCorrectFg}",
+        "minHitboxDp": 96
+      }
+    },
+    "parentDashboard": {
+      "card": {
+        "background": "{semantic.background.card}",
+        "border": "{semantic.border.soft}",
+        "heading": "{semantic.text.primary}",
+        "body": "{semantic.text.secondary}"
+      },
+      "primaryButton": {
+        "background": "{semantic.action.parentPrimaryBg}",
+        "foreground": "{semantic.action.parentPrimaryFg}",
+        "minHitboxDp": 56
+      },
+      "nameInput": {
+        "background": "{semantic.background.canvas}",
+        "text": "{semantic.text.primary}",
+        "placeholder": "{semantic.text.secondary}",
+        "border": "{semantic.text.secondary}",
+        "focusBorder": "{semantic.border.focus}",
+        "invalidBorder": "{semantic.border.parentWarning}",
+        "maxChars": 16
+      },
+      "warningButton": {
+        "background": "{semantic.status.parentCautionBg}",
+        "foreground": "{semantic.status.parentCautionFg}",
+        "minHitboxDp": 56
+      }
+    }
+  },
+  "worlds": {
+    "W01_LETTER_FOREST": {
+      "dominant60": "#68B684",
+      "secondary30": "#D9B382",
+      "accent10": "#FFB703"
+    },
+    "W02_NUMBER_ISLAND": {
+      "dominant60": "#48CAE4",
+      "secondary30": "#F4DFB6",
+      "accent10": "#FF7B54"
+    },
+    "W03_COLOR_VILLAGE": {
+      "dominant60": "#FDF8EE",
+      "secondary30": "#8ECAE6",
+      "accent10": "#FF5D8F"
+    },
+    "W04_ANIMAL_JUNGLE": {
+      "dominant60": "#4F9D69",
+      "secondary30": "#8D6E63",
+      "accent10": "#FFD166"
+    },
+    "W05_PUZZLE_MOUNTAIN": {
+      "dominant60": "#7B8CDE",
+      "secondary30": "#EAEFF7",
+      "accent10": "#2EC4B6"
+    },
+    "W06_STORY_CASTLE": {
+      "dominant60": "#9B72CF",
+      "secondary30": "#FFF3D6",
+      "accent10": "#F7B801"
+    }
+  },
+  "characters": {
+    "CHAR_MC_BOY_01": {
+      "visualConcept": "IB1",
+      "optionalSuggestedName": "Daru",
+      "palette": {
+        "vestSky": "#5AAAE3",
+        "teeMustard": "#EAB85C",
+        "teeCream": "#F8F1DE",
+        "joggerOlive": "#7A8948",
+        "bootsBrown": "#78563E"
+      }
+    },
+    "CHAR_MC_BOY_02": {
+      "visualConcept": "IB3",
+      "optionalSuggestedName": "Danis",
+      "palette": {
+        "peciNavy": "#1F2D4D",
+        "kokoMeadow": "#52B788",
+        "trimGold": "#FFB703",
+        "joggerKhakiCream": "#F8F1DE"
+      }
+    },
+    "CHAR_MC_GIRL_01": {
+      "visualConcept": "IG1_PONYTAIL",
+      "optionalSuggestedName": "Kinasih",
+      "palette": {
+        "bowYellow": "#F5C752",
+        "jacketCoralBerry": "#E87878",
+        "teeCream": "#F8F1DE",
+        "shortsTeal": "#2F989B",
+        "leggingsDarkGrey": "#4A4F55"
+      }
+    },
+    "CHAR_MC_GIRL_02": {
+      "visualConcept": "IG3_HIJAB",
+      "optionalSuggestedName": "Shafia",
+      "palette": {
+        "hijabMustard": "#F5C752",
+        "tunicTeal": "#2F989B",
+        "trimGold": "#FFB703",
+        "joggerCream": "#F8F1DE"
+      }
+    }
+  },
+  "wcag21Audit": [
+    { "fg": "#1F2D4D", "bg": "#FFF9EF", "ratio": 13.01, "grade": "AAA" },
+    { "fg": "#4A5B7C", "bg": "#FFF9EF", "ratio": 6.51, "grade": "AA" },
+    { "fg": "#1F2D4D", "bg": "#FFFFFF", "ratio": 13.63, "grade": "AAA" },
+    { "fg": "#FFFFFF", "bg": "#1B75B0", "ratio": 4.98, "grade": "AA" },
+    { "fg": "#1F2D4D", "bg": "#3AA6E8", "ratio": 5.06, "grade": "AA" },
+    { "fg": "#FFFFFF", "bg": "#3AA6E8", "ratio": 2.69, "grade": "FAIL" },
+    { "fg": "#1F2D4D", "bg": "#FFB703", "ratio": 7.81, "grade": "AAA" },
+    { "fg": "#1F2D4D", "bg": "#52B788", "ratio": 5.51, "grade": "AA" },
+    { "fg": "#FFFFFF", "bg": "#2D7A56", "ratio": 5.21, "grade": "AA" },
+    { "fg": "#1F2D4D", "bg": "#FF6B8B", "ratio": 5.02, "grade": "AA" },
+    { "fg": "#FFFFFF", "bg": "#C73E5E", "ratio": 4.91, "grade": "AA" },
+    { "fg": "#FFFFFF", "bg": "#C24D3A", "ratio": 4.75, "grade": "AA" },
+    { "fg": "#1F2D4D", "bg": "#2F989B", "ratio": 3.95, "grade": "AA-Large" },
+    { "fg": "#FFFFFF", "bg": "#1E6E71", "ratio": 5.96, "grade": "AA" },
+    { "fg": "#FFF9EF", "bg": "#1F2D4D", "ratio": 13.01, "grade": "AAA" },
+    { "fg": "#1F2D4D", "bg": "#FFE08A", "ratio": 10.57, "grade": "AAA" },
+    { "fg": "#1F2D4D", "bg": "#E2D9C8", "ratio": 9.73, "grade": "AAA" }
+  ]
+}

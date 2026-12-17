@@ -64,7 +64,7 @@ EIRANIA berkomunikasi dengan dua audiens yang berbeda namun saling melengkapi:
 
 ## 5. Identitas Visual & Sonic Merek
 
-### A. Core Brand Color Tokens (Baseline Awal — Disinkronkan ke `design-tokens.json` di Phase 2)
+### A. Core Brand Color Tokens (Baseline Awal — Disinkronkan ke [eirania_color_tokens.json](../02-design-system/eirania_color_tokens.json))
 
 | Token Merek | Hex Indikatif | Peran |
 | :--- | :---: | :--- |
@@ -88,7 +88,7 @@ EIRANIA berkomunikasi dengan dua audiens yang berbeda namun saling melengkapi:
 
 ## 6. Konvensi Penamaan Aset & Sinkronisasi Token
 
-Seluruh aset merek, UI, dan 3D mengikuti penamaan *lowercase kebab-case* atau *PascalCase* terstruktur untuk memudahkan integrasi Phase 2 (`docs/brand-guidelines.md` -> `assets/design-tokens.json`):
+Seluruh aset merek, UI, dan 3D mengikuti penamaan *lowercase kebab-case* atau *PascalCase* terstruktur untuk memudahkan integrasi Phase 2 ([COLOR_SYSTEM.md](../02-design-system/COLOR_SYSTEM.md) -> [eirania_color_tokens.json](../02-design-system/eirania_color_tokens.json)):
 - Karakter Utama: `CHAR_MC_BOY_01` (`IB1`), `CHAR_MC_BOY_02` (`IB3`), `CHAR_MC_GIRL_01` (`IG1`), `CHAR_MC_GIRL_02` (`IG3`) (aset prefabs: `char_mc_boy_01_<varian>`..`char_mc_girl_02_<varian>`; *display name* dikonfigurasi orang tua, saran opsional *Daru/Danis/Kinasih/Shafia*); Karakter Pendukung: `sup_w01_<nama>_<varian>`.
 - Dunia: `env_w01_<objek>` hingga `env_w06_<objek>`.
 - Audio VO: `vo_<lang>_<world>_<konteks>` (contoh: `vo_id_w01_find_a`, `vo_en_w06_greeting`).

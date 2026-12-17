@@ -54,6 +54,7 @@ __pycache__/
 *credentials*.json
 *service-account*.json
 *token*.json
+!docs/02-design-system/eirania_color_tokens.json
 *.secrets
 
 # === Colab Temporary Outputs ===

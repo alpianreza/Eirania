@@ -19,7 +19,7 @@
 ## 1. Prinsip Arsitektur Bilingual Sejak Hari Pertama
 
 Dukungan bilingual **bukan fitur terjemahan tambahan belakangan**, melainkan tulang punggung inti dari seluruh lapisan data, UI, audio, subtitle, hingga *Adaptive Learning Engine*:
-1. **Bahasa Inti v1.0 (**Indonesia-First + Belajar Inggris**):**
+1. **Bahasa Inti v1.0 (*Indonesia-First + Belajar Inggris*):**
    - **Bahasa Indonesia (Pengantar Utama / Default `ui_locale`):** kode `id-ID`, locale Indonesian, penutur asli (*native Indonesian speaker*) — dipakai pada seluruh UI, onboarding, instruksi pengantar, & Parent Dashboard secara bawaan.
    - **English (Pembelajaran Terstruktur & Opsi Penuh):** kode `en-US`, locale American English, penutur asli (*native American English speaker*) — dikenalkan terstruktur di mode default `BILINGUAL` (*ID + Belajar EN*) maupun penuh di mode `EN_ONLY`.
 2. **Ekstensibilitas Bahasa Masa Depan:** Semua tabel lokalisasi dan `skill_mastery` diindeks memakai BCP-47 `locale` sehingga penambahan bahasa baru (mis. `ms-MY`, `ar-SA`, atau bahasa daerah) cukup menambah direktori JSON + paket audio tanpa merombak kode gameplay atau skema database.
