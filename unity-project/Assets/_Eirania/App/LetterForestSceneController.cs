@@ -1,0 +1,549 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using Eirania.Core;
+using Eirania.Storage;
+using Eirania.UI;
+using Eirania.Worlds.W01;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Eirania.App
+{
+    /// <summary>
+    /// W01_LETTER_FOREST greybox clearing + playable A-E mini-game supporting UpperLowerMatch,
+    /// PhonicsSoundMatch, LetterObjectMatch, 3-tier gentle hints, Effort Stars, and Bilingual bridge.
+    /// Zero hardcoded gameplay strings.
+    /// </summary>
+    public sealed class LetterForestSceneController : MonoBehaviour
+    {
+        private AppContext _ctx;
+        private GameObject _avatarInstance;
+        private bool _roundStarted;
+        private bool _isAdvancing;
+        private bool _isCelebration;
+        private readonly List<string> _unlockedThisRound = new List<string>();
+
+        private Text _backBtnText;
+        private Text _parentBtnText;
+        private Text _starsText;
+        private Text _modeBadgeText;
+
+        private GameObject _clearingPanel;
+        private Text _welcomeText;
+        private Text _startBtnText;
+
+        private GameObject _miniGamePanel;
+        private Text _progressText;
+        private Text _challengeTypeText;
+        private Text _bigLetterText;
+        private Text _phoneticText;
+        private Text _promptSubtitleText;
+        private Text _bilingualBridgeText;
+        private Image _bilingualBridgePill;
+        private Text _audioStubText;
+        private Text _replayBtnText;
+        private Text _hintBadgeText;
+        private Text _feedbackText;
+        private readonly Button[] _choiceButtons = new Button[3];
+        private readonly Image[] _choiceImages = new Image[3];
+        private readonly Text[] _choiceLabels = new Text[3];
+        private readonly CanvasGroup[] _choiceGroups = new CanvasGroup[3];
+        private readonly Outline[] _choiceOutlines = new Outline[3];
+
+        private GameObject _celebrationPanel;
+        private Text _celebrateTitleText;
+        private Text _celebrateStarsText;
+        private Text _celebrateCollectiblesText;
+        private Text _playAgainBtnText;
+        private Text _toMapBtnText;
+
+        private void Start()
+        {
+            _ctx = AppContext.EnsureInitialized();
+            _ctx.Flow.EnterWorld("W01_LETTER_FOREST");
+            _ctx.OnStateChanged += HandleContextChanged;
+
+            BuildGreyboxClearing3D();
+            BuildUi();
+            ShowClearingEntry();
+        }
+
+        private void OnDestroy()
+        {
+            if (_ctx != null) _ctx.OnStateChanged -= HandleContextChanged;
+        }
+
+        private void BuildGreyboxClearing3D()
+        {
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = EiraniaTheme.Hex(0xBCE4FA);
+                cam.transform.position = new Vector3(0f, 3.6f, -6.5f);
+                cam.transform.LookAt(new Vector3(0f, 0.7f, 0f));
+            }
+
+            GameObject env = new GameObject("W01_GreyboxClearing");
+
+            // Ground plane
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ground.name = "ClearingGround";
+            ground.transform.SetParent(env.transform, false);
+            ground.transform.localPosition = new Vector3(0f, -0.15f, 0f);
+            ground.transform.localScale = new Vector3(14f, 0.15f, 14f);
+            StripCollider(ground);
+            GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
+
+            // Stylized greybox trees framing the clearing
+            Vector3[] treePos = new Vector3[]
+            {
+                new Vector3(-4.2f, 0f, 2.2f),
+                new Vector3(-2.6f, 0f, 3.8f),
+                new Vector3(0.0f, 0f, 4.4f),
+                new Vector3(2.8f, 0f, 3.6f),
+                new Vector3(4.3f, 0f, 2.0f)
+            };
+            for (int i = 0; i < treePos.Length; i++)
+            {
+                GameObject tree = new GameObject("GreyboxTree_" + i);
+                tree.transform.SetParent(env.transform, false);
+                tree.transform.localPosition = treePos[i];
+
+                GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                trunk.transform.SetParent(tree.transform, false);
+                trunk.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+                trunk.transform.localScale = new Vector3(0.45f, 0.9f, 0.45f);
+                StripCollider(trunk);
+                GreyboxAvatarFactory.ApplyColor(trunk, EiraniaTheme.ForestTrunk);
+
+                GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                crown.transform.SetParent(tree.transform, false);
+                crown.transform.localPosition = new Vector3(0f, 2.3f, 0f);
+                crown.transform.localScale = new Vector3(2.1f, 2.0f, 2.1f);
+                StripCollider(crown);
+                GreyboxAvatarFactory.ApplyColor(crown, EiraniaTheme.ForestTree);
+            }
+
+            // Glowing golden stump marker
+            GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            stump.name = "LetterStump";
+            stump.transform.SetParent(env.transform, false);
+            stump.transform.localPosition = new Vector3(1.4f, 0.25f, 0.8f);
+            stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
+            StripCollider(stump);
+            GreyboxAvatarFactory.ApplyColor(stump, EiraniaTheme.SunGold);
+
+            RebuildAvatar();
+        }
+
+        private void RebuildAvatar()
+        {
+            if (_avatarInstance != null) Destroy(_avatarInstance);
+            _avatarInstance = GreyboxAvatarFactory.Create(_ctx.GetActiveProfile().ActiveAvatarKey, null, new Vector3(-2.4f, 0f, 0.3f));
+        }
+
+        private static void StripCollider(GameObject go)
+        {
+            Collider c = go.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+        }
+
+        private void BuildUi()
+        {
+            RectTransform safe = UiFactory.CreateRootCanvas("W01Canvas");
+
+            // HUD Top Bar
+            Button backBtn = UiFactory.CreateButton(safe, "BackButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+                delegate { SceneRouter.GoToWorldMap(); }, out _backBtnText, 24);
+            UiFactory.SetAnchors(backBtn.GetComponent<RectTransform>(), 0.03f, 0.88f, 0.16f, 0.96f);
+
+            Image starPill = UiFactory.CreatePanel(safe, "StarPill", EiraniaTheme.SunGold);
+            UiFactory.SetAnchors(starPill.rectTransform, 0.18f, 0.88f, 0.42f, 0.96f);
+            _starsText = UiFactory.CreateText(starPill.transform, "Text", string.Empty, 28, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_starsText.rectTransform, 12f, 4f);
+
+            Image modePill = UiFactory.CreatePanel(safe, "ModePill", EiraniaTheme.SkyBlue);
+            UiFactory.SetAnchors(modePill.rectTransform, 0.44f, 0.88f, 0.66f, 0.96f);
+            _modeBadgeText = UiFactory.CreateText(modePill.transform, "Text", string.Empty, 24, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_modeBadgeText.rectTransform, 10f, 4f);
+
+            Button parentBtn = UiFactory.CreateButton(safe, "ParentButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+                delegate { SceneRouter.OpenParentGate(EiraniaSceneNames.W01LetterForest); }, out _parentBtnText, 24);
+            UiFactory.SetAnchors(parentBtn.GetComponent<RectTransform>(), 0.80f, 0.88f, 0.97f, 0.96f);
+
+            BuildClearingPanel(safe);
+            BuildMiniGamePanel(safe);
+            BuildCelebrationPanel(safe);
+        }
+
+        private void BuildClearingPanel(RectTransform safe)
+        {
+            Image panel = UiFactory.CreatePanel(safe, "ClearingPanel", new Color(1f, 0.98f, 0.94f, 0.93f));
+            UiFactory.SetAnchors(panel.rectTransform, 0.24f, 0.10f, 0.84f, 0.48f);
+            _clearingPanel = panel.gameObject;
+
+            VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(40, 40, 32, 32);
+            vlg.spacing = 24f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            _welcomeText = UiFactory.CreateText(panel.transform, "Welcome", string.Empty, 36, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_welcomeText.gameObject, 150f);
+
+            Button startBtn = UiFactory.CreateButton(panel.transform, "StartMiniGame", string.Empty, EiraniaTheme.SunGold, EiraniaTheme.DeepNavy,
+                StartMiniGameRound, out _startBtnText, 38);
+            UiFactory.EnsureLayout(startBtn.gameObject, 112f);
+        }
+
+        private void BuildMiniGamePanel(RectTransform safe)
+        {
+            Image panel = UiFactory.CreatePanel(safe, "MiniGamePanel", new Color(1f, 0.98f, 0.94f, 0.95f));
+            UiFactory.SetAnchors(panel.rectTransform, 0.16f, 0.06f, 0.92f, 0.82f);
+            Outline o = panel.gameObject.AddComponent<Outline>();
+            o.effectColor = EiraniaTheme.DeepNavy;
+            o.effectDistance = new Vector2(3f, -3f);
+            _miniGamePanel = panel.gameObject;
+
+            VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(38, 38, 24, 24);
+            vlg.spacing = 14f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            // Header row
+            GameObject header = new GameObject("Header");
+            header.transform.SetParent(panel.transform, false);
+            HorizontalLayoutGroup hh = header.AddComponent<HorizontalLayoutGroup>();
+            hh.spacing = 16f;
+            hh.childControlWidth = true;
+            hh.childControlHeight = true;
+            hh.childForceExpandWidth = true;
+            UiFactory.EnsureLayout(header, 44f);
+
+            _progressText = UiFactory.CreateText(header.transform, "Progress", string.Empty, 26, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _challengeTypeText = UiFactory.CreateText(header.transform, "ChallengeType", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleRight, FontStyle.Bold);
+
+            // Big letter showcase + replay audio
+            GameObject heroRow = new GameObject("HeroRow");
+            heroRow.transform.SetParent(panel.transform, false);
+            HorizontalLayoutGroup heroH = heroRow.AddComponent<HorizontalLayoutGroup>();
+            heroH.spacing = 24f;
+            heroH.childControlWidth = true;
+            heroH.childControlHeight = true;
+            heroH.childForceExpandWidth = false;
+            heroH.childAlignment = TextAnchor.MiddleCenter;
+            UiFactory.EnsureLayout(heroRow, 175f);
+
+            Image letterCard = UiFactory.CreatePanel(heroRow.transform, "LetterCard", EiraniaTheme.WarmCard);
+            UiFactory.EnsureLayout(letterCard.gameObject, 170f, 220f);
+            _bigLetterText = UiFactory.CreateText(letterCard.transform, "BigLetter", string.Empty, 120, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_bigLetterText.rectTransform, 8f, 8f);
+
+            GameObject audioCol = new GameObject("AudioCol");
+            audioCol.transform.SetParent(heroRow.transform, false);
+            VerticalLayoutGroup av = audioCol.AddComponent<VerticalLayoutGroup>();
+            av.spacing = 10f;
+            av.childControlWidth = true;
+            av.childControlHeight = true;
+            av.childForceExpandWidth = true;
+            UiFactory.EnsureLayout(audioCol, 170f, 440f);
+
+            _phoneticText = UiFactory.CreateText(audioCol.transform, "Phonetic", string.Empty, 30, EiraniaTheme.BerryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_phoneticText.gameObject, 42f);
+
+            Button replayBtn = UiFactory.CreateButton(audioCol.transform, "ReplayAudio", string.Empty, EiraniaTheme.SkyBlueDark, EiraniaTheme.PureWhite,
+                ReplayCurrentAudio, out _replayBtnText, 28);
+            UiFactory.EnsureLayout(replayBtn.gameObject, 78f);
+
+            _audioStubText = UiFactory.CreateText(audioCol.transform, "AudioStub", string.Empty, 18, EiraniaTheme.MutedSlate, TextAnchor.MiddleCenter);
+            UiFactory.EnsureLayout(_audioStubText.gameObject, 32f);
+
+            _promptSubtitleText = UiFactory.CreateText(panel.transform, "PromptSubtitle", string.Empty, 38, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_promptSubtitleText.gameObject, 74f);
+
+            _bilingualBridgePill = UiFactory.CreatePanel(panel.transform, "BilingualBridge", EiraniaTheme.HintGlow);
+            UiFactory.EnsureLayout(_bilingualBridgePill.gameObject, 48f);
+            _bilingualBridgeText = UiFactory.CreateText(_bilingualBridgePill.transform, "Text", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_bilingualBridgeText.rectTransform, 14f, 4f);
+
+            // 3 large child-friendly choice cards
+            GameObject choicesRow = new GameObject("ChoicesRow");
+            choicesRow.transform.SetParent(panel.transform, false);
+            HorizontalLayoutGroup ch = choicesRow.AddComponent<HorizontalLayoutGroup>();
+            ch.spacing = 28f;
+            ch.childControlWidth = true;
+            ch.childControlHeight = true;
+            ch.childForceExpandWidth = true;
+            ch.childForceExpandHeight = true;
+            UiFactory.EnsureLayout(choicesRow, 185f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                Text lbl;
+                Button btn = UiFactory.CreateButton(choicesRow.transform, "Choice_" + i, string.Empty, EiraniaTheme.SkyBlue, EiraniaTheme.DeepNavy,
+                    delegate { SubmitChoiceIndex(idx); }, out lbl, 60, 0.25f);
+                _choiceButtons[i] = btn;
+                _choiceImages[i] = btn.GetComponent<Image>();
+                _choiceLabels[i] = lbl;
+                _choiceGroups[i] = btn.gameObject.AddComponent<CanvasGroup>();
+                _choiceOutlines[i] = btn.GetComponent<Outline>();
+            }
+
+            _hintBadgeText = UiFactory.CreateText(panel.transform, "HintBadge", string.Empty, 24, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_hintBadgeText.gameObject, 32f);
+
+            _feedbackText = UiFactory.CreateText(panel.transform, "Feedback", string.Empty, 30, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_feedbackText.gameObject, 52f);
+        }
+
+        private void BuildCelebrationPanel(RectTransform safe)
+        {
+            Image panel = UiFactory.CreatePanel(safe, "CelebrationPanel", EiraniaTheme.WarmCard);
+            UiFactory.SetAnchors(panel.rectTransform, 0.20f, 0.16f, 0.80f, 0.78f);
+            Outline o = panel.gameObject.AddComponent<Outline>();
+            o.effectColor = EiraniaTheme.SunGold;
+            o.effectDistance = new Vector2(5f, -5f);
+            _celebrationPanel = panel.gameObject;
+
+            VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(44, 44, 38, 38);
+            vlg.spacing = 24f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            _celebrateTitleText = UiFactory.CreateText(panel.transform, "Title", string.Empty, 46, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_celebrateTitleText.gameObject, 120f);
+
+            _celebrateStarsText = UiFactory.CreateText(panel.transform, "Stars", string.Empty, 34, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_celebrateStarsText.gameObject, 58f);
+
+            _celebrateCollectiblesText = UiFactory.CreateText(panel.transform, "Collectibles", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter);
+            UiFactory.EnsureLayout(_celebrateCollectiblesText.gameObject, 66f);
+
+            Button againBtn = UiFactory.CreateButton(panel.transform, "PlayAgain", string.Empty, EiraniaTheme.SunGold, EiraniaTheme.DeepNavy,
+                StartMiniGameRound, out _playAgainBtnText, 34);
+            UiFactory.EnsureLayout(againBtn.gameObject, 96f);
+
+            Button mapBtn = UiFactory.CreateButton(panel.transform, "ToMap", string.Empty, EiraniaTheme.SkyBlue, EiraniaTheme.DeepNavy,
+                delegate { SceneRouter.GoToWorldMap(); }, out _toMapBtnText, 30);
+            UiFactory.EnsureLayout(mapBtn.gameObject, 84f);
+        }
+
+        private void ShowClearingEntry()
+        {
+            _roundStarted = false;
+            _isCelebration = false;
+            _isAdvancing = false;
+            _clearingPanel.SetActive(true);
+            _miniGamePanel.SetActive(false);
+            _celebrationPanel.SetActive(false);
+            RefreshHud();
+            _welcomeText.text = _ctx.L("w01.welcome");
+            _startBtnText.text = _ctx.L("w01.start_minigame");
+        }
+
+        public void StartMiniGameRound()
+        {
+            _unlockedThisRound.Clear();
+            _isCelebration = false;
+            _isAdvancing = false;
+            _roundStarted = true;
+
+            _ctx.Flow.StartMiniGameAE();
+            _ctx.LetterForest.StartRound(_ctx.ActiveChildId, 5, DateTime.UtcNow);
+
+            _clearingPanel.SetActive(false);
+            _celebrationPanel.SetActive(false);
+            _miniGamePanel.SetActive(true);
+
+            RenderCurrentPrompt(true);
+        }
+
+        private void RenderCurrentPrompt(bool playAudio)
+        {
+            RefreshHud();
+            LetterChallengePrompt prompt = _ctx.LetterForest.GetCurrentPrompt();
+            if (prompt == null)
+            {
+                ShowCelebration();
+                return;
+            }
+
+            Dictionary<string, string> pTok = new Dictionary<string, string>();
+            pTok["current"] = (_ctx.LetterForest.CurrentIndex + 1).ToString(CultureInfo.InvariantCulture);
+            pTok["total"] = _ctx.LetterForest.TotalChallenges.ToString(CultureInfo.InvariantCulture);
+            _progressText.text = _ctx.LF("w01.progress_label", pTok);
+
+            string typeKey = "w01.challenge_upper_lower";
+            if (prompt.ChallengeType == LetterChallengeType.PhonicsSoundMatch) typeKey = "w01.challenge_phonics";
+            else if (prompt.ChallengeType == LetterChallengeType.LetterObjectMatch) typeKey = "w01.challenge_object";
+            _challengeTypeText.text = _ctx.L(typeKey);
+
+            _bigLetterText.text = prompt.ChallengeType == LetterChallengeType.PhonicsSoundMatch ? "?" : prompt.PromptLetter;
+            Dictionary<string, string> phTok = new Dictionary<string, string>();
+            phTok["sound"] = prompt.PhoneticSound;
+            _phoneticText.text = _ctx.LF("w01.phonetic_label", phTok);
+
+            _replayBtnText.text = _ctx.L("hud.replay_audio");
+            Dictionary<string, string> aTok = new Dictionary<string, string>();
+            aTok["clip"] = prompt.PrimaryVoClipKey;
+            _audioStubText.text = _ctx.LF("w01.audio_stub_label", aTok);
+
+            _promptSubtitleText.text = _ctx.BindNames(prompt.PromptSubtitle);
+
+            bool hasBridge = !string.IsNullOrEmpty(prompt.StructuredEnglishBridge);
+            _bilingualBridgePill.gameObject.SetActive(hasBridge);
+            if (hasBridge)
+            {
+                Dictionary<string, string> bTok = new Dictionary<string, string>();
+                bTok["english_word"] = prompt.BilingualEnglishWord;
+                _bilingualBridgeText.text = _ctx.LF("w01.bilingual_bridge", bTok) + " (" + prompt.StructuredEnglishBridge + ")";
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                bool active = i < prompt.Choices.Length;
+                _choiceButtons[i].gameObject.SetActive(active);
+                if (!active) continue;
+                _choiceLabels[i].text = prompt.Choices[i];
+                _choiceImages[i].color = EiraniaTheme.SkyBlue;
+                _choiceGroups[i].alpha = 1f;
+                _choiceButtons[i].interactable = true;
+                _choiceOutlines[i].effectColor = new Color(0.12f, 0.18f, 0.30f, 0.3f);
+                _choiceOutlines[i].effectDistance = new Vector2(0f, -4f);
+            }
+
+            _hintBadgeText.text = string.Empty;
+            _feedbackText.text = string.Empty;
+
+            if (playAudio && _ctx.Audio != null)
+            {
+                _ctx.Audio.PlayVo(prompt.PrimaryVoClipKey, prompt.SecondaryEnglishVoClipKey);
+            }
+        }
+
+        public void ReplayCurrentAudio()
+        {
+            LetterChallengePrompt prompt = _ctx.LetterForest.GetCurrentPrompt();
+            if (prompt != null && _ctx.Audio != null)
+            {
+                _ctx.Audio.PlayVo(prompt.PrimaryVoClipKey, prompt.SecondaryEnglishVoClipKey);
+            }
+        }
+
+        public void SubmitChoiceIndex(int index)
+        {
+            if (_isAdvancing || !_ctx.LetterForest.IsRoundActive) return;
+            LetterChallengePrompt prompt = _ctx.LetterForest.GetCurrentPrompt();
+            if (prompt == null || index < 0 || index >= prompt.Choices.Length) return;
+
+            string chosen = prompt.Choices[index];
+            AttemptFeedbackResult res = _ctx.LetterForest.SubmitAnswer(chosen, DateTime.UtcNow);
+            RefreshHud();
+
+            _feedbackText.text = _ctx.L(res.FeedbackMessageKey);
+
+            if (res.IsCorrect)
+            {
+                _choiceImages[index].color = EiraniaTheme.MeadowGreen;
+                if (!string.IsNullOrEmpty(res.UnlockedCollectibleId) && !_unlockedThisRound.Contains(res.UnlockedCollectibleId))
+                {
+                    _unlockedThisRound.Add(res.UnlockedCollectibleId);
+                }
+                if (_ctx.Audio != null) _ctx.Audio.PlaySuccess();
+                _isAdvancing = true;
+                StartCoroutine(AdvanceAfterDelay(res.SessionCompleted));
+            }
+            else
+            {
+                if (_ctx.Audio != null) _ctx.Audio.PlayGentleRetry();
+                if (res.ActiveHintLevel > 0)
+                {
+                    Dictionary<string, string> hTok = new Dictionary<string, string>();
+                    hTok["level"] = res.ActiveHintLevel.ToString(CultureInfo.InvariantCulture);
+                    _hintBadgeText.text = _ctx.LF("w01.hint_badge", hTok);
+                }
+
+                for (int i = 0; i < prompt.Choices.Length && i < 3; i++)
+                {
+                    bool isTarget = string.Equals(prompt.Choices[i], prompt.ExpectedAnswer, StringComparison.Ordinal);
+                    if (isTarget && res.ActiveHintLevel >= 1)
+                    {
+                        _choiceImages[i].color = EiraniaTheme.HintGlow;
+                        _choiceOutlines[i].effectColor = EiraniaTheme.SunGold;
+                        _choiceOutlines[i].effectDistance = new Vector2(6f, -6f);
+                    }
+                    else if (!isTarget && res.FadeDistractors)
+                    {
+                        _choiceGroups[i].alpha = 0.45f;
+                    }
+                }
+            }
+        }
+
+        private IEnumerator AdvanceAfterDelay(bool completed)
+        {
+            yield return new WaitForSeconds(0.9f);
+            _isAdvancing = false;
+            if (completed) ShowCelebration();
+            else RenderCurrentPrompt(true);
+        }
+
+        private void ShowCelebration()
+        {
+            _isCelebration = true;
+            _roundStarted = false;
+            if (_ctx.Flow.CurrentScreen == GameScreenState.MiniGameAE)
+            {
+                _ctx.Flow.CompleteMiniGameToCelebration();
+            }
+            _clearingPanel.SetActive(false);
+            _miniGamePanel.SetActive(false);
+            _celebrationPanel.SetActive(true);
+            RefreshHud();
+
+            _celebrateTitleText.text = _ctx.L("feedback.celebrate_ae");
+            Dictionary<string, string> sTok = new Dictionary<string, string>();
+            sTok["stars"] = _ctx.GetActiveProfile().EffortStars.ToString(CultureInfo.InvariantCulture);
+            _celebrateStarsText.text = _ctx.LF("w01.stars_earned_label", sTok);
+
+            Dictionary<string, string> cTok = new Dictionary<string, string>();
+            cTok["item"] = string.Join(", ", _unlockedThisRound.ToArray());
+            _celebrateCollectiblesText.text = _ctx.LF("w01.collectible_unlocked", cTok);
+            _playAgainBtnText.text = _ctx.L("w01.play_again");
+            _toMapBtnText.text = _ctx.L("hud.back");
+        }
+
+        private void RefreshHud()
+        {
+            ChildProfile p = _ctx.GetActiveProfile();
+            _backBtnText.text = _ctx.L("hud.back");
+            _parentBtnText.text = _ctx.L("menu.parent_area");
+            _starsText.text = _ctx.L("hud.effort_stars") + ": " + p.EffortStars.ToString(CultureInfo.InvariantCulture);
+
+            string modeKey = "parent_dash.mode_bilingual";
+            if (p.LanguageMode == LanguageMode.ID_ONLY) modeKey = "parent_dash.mode_id_only";
+            else if (p.LanguageMode == LanguageMode.EN_ONLY) modeKey = "parent_dash.mode_en_only";
+            _modeBadgeText.text = _ctx.L(modeKey);
+        }
+
+        private void HandleContextChanged()
+        {
+            RebuildAvatar();
+            if (_isCelebration) ShowCelebration();
+            else if (_roundStarted) RenderCurrentPrompt(false);
+            else ShowClearingEntry();
+        }
+    }
+}

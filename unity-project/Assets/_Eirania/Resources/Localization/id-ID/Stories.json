@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "locale": "id-ID",
+    "world_id": "W01_LETTER_FOREST",
+    "version": "1.0.0"
+  },
+  "intro_scenes": [
+    {
+      "scene_id": "W01_INTRO_01",
+      "speaker": "{active_char_name}",
+      "text": "Wah, lihat lentera-lentera di Hutan Huruf mulai menyala!",
+      "vo_clip_boy": "id-ID/boy/w01_intro_01.ogg",
+      "vo_clip_girl": "id-ID/girl/w01_intro_01.ogg"
+    },
+    {
+      "scene_id": "W01_INTRO_02",
+      "speaker": "{active_char_name}",
+      "text": "Ayo bantu menghidupkan lima batu akar huruf A sampai E!",
+      "vo_clip_boy": "id-ID/boy/w01_intro_02.ogg",
+      "vo_clip_girl": "id-ID/girl/w01_intro_02.ogg"
+    },
+    {
+      "scene_id": "W01_INTRO_03",
+      "speaker": "{active_char_name}",
+      "text": "Kita juga akan mengenal kata Bahasa Inggrisnya bersama!",
+      "vo_clip_boy": "id-ID/boy/w01_intro_03.ogg",
+      "vo_clip_girl": "id-ID/girl/w01_intro_03.ogg"
+    }
+  ]
+}

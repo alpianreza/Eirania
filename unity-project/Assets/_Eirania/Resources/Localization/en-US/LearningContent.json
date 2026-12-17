@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "locale": "en-US",
+    "world_id": "W01_LETTER_FOREST",
+    "version": "1.0.0",
+    "note": "Independent American English phonics progression; never forces English reading before L1 readiness."
+  },
+  "skills": [
+    {
+      "skill_id": "LF.ALPHA.A",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "A",
+      "lowercase": "a",
+      "phonetic_sound": "/ae/",
+      "anchor_object_id": "OBJ_APPLE",
+      "anchor_word": "Apple",
+      "bilingual_concept": { "id_word": "Apel", "en_word": "Apple", "en_audio_key": "en-US/vocab_apple.ogg" },
+      "distractors": ["B", "E"],
+      "audio": {
+        "boy_letter": "en-US/boy/lf_alpha_a.ogg",
+        "girl_letter": "en-US/girl/lf_alpha_a.ogg",
+        "boy_word": "en-US/boy/vocab_apple.ogg",
+        "girl_word": "en-US/girl/vocab_apple.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.B",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "B",
+      "lowercase": "b",
+      "phonetic_sound": "/b/",
+      "anchor_object_id": "OBJ_BALL",
+      "anchor_word": "Ball",
+      "bilingual_concept": { "id_word": "Bola", "en_word": "Ball", "en_audio_key": "en-US/vocab_ball.ogg" },
+      "distractors": ["D", "A"],
+      "audio": {
+        "boy_letter": "en-US/boy/lf_alpha_b.ogg",
+        "girl_letter": "en-US/girl/lf_alpha_b.ogg",
+        "boy_word": "en-US/boy/vocab_ball.ogg",
+        "girl_word": "en-US/girl/vocab_ball.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.C",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_B",
+      "uppercase": "C",
+      "lowercase": "c",
+      "phonetic_sound": "/k/",
+      "anchor_object_id": "OBJ_CAT",
+      "anchor_word": "Cat",
+      "bilingual_concept": { "id_word": "Kucing", "en_word": "Cat", "en_audio_key": "en-US/vocab_cat.ogg" },
+      "distractors": ["A", "D"],
+      "audio": {
+        "boy_letter": "en-US/boy/lf_alpha_c.ogg",
+        "girl_letter": "en-US/girl/lf_alpha_c.ogg",
+        "boy_word": "en-US/boy/vocab_cat.ogg",
+        "girl_word": "en-US/girl/vocab_cat.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.D",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_B",
+      "uppercase": "D",
+      "lowercase": "d",
+      "phonetic_sound": "/d/",
+      "anchor_object_id": "OBJ_DUCK",
+      "anchor_word": "Duck",
+      "bilingual_concept": { "id_word": "Bebek", "en_word": "Duck", "en_audio_key": "en-US/vocab_duck.ogg" },
+      "distractors": ["B", "C"],
+      "audio": {
+        "boy_letter": "en-US/boy/lf_alpha_d.ogg",
+        "girl_letter": "en-US/girl/lf_alpha_d.ogg",
+        "boy_word": "en-US/boy/vocab_duck.ogg",
+        "girl_word": "en-US/girl/vocab_duck.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.E",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "E",
+      "lowercase": "e",
+      "phonetic_sound": "/eh/",
+      "anchor_object_id": "OBJ_EGG",
+      "anchor_word": "Egg",
+      "bilingual_concept": { "id_word": "Telur", "en_word": "Egg", "en_audio_key": "en-US/vocab_egg.ogg" },
+      "distractors": ["A", "C"],
+      "audio": {
+        "boy_letter": "en-US/boy/lf_alpha_e.ogg",
+        "girl_letter": "en-US/girl/lf_alpha_e.ogg",
+        "boy_word": "en-US/boy/vocab_egg.ogg",
+        "girl_word": "en-US/girl/vocab_egg.ogg"
+      }
+    }
+  ]
+}

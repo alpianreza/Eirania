@@ -135,13 +135,14 @@ def check_asmdef_and_colab():
     for p in asmdefs:
         data = json.loads(p.read_text(encoding="utf-8"))
         names.append(data["name"])
-    assert set(names) == {
+    required = {
         "Eirania.Core",
         "Eirania.Learning",
         "Eirania.Storage",
         "Eirania.Worlds.W01",
         "Eirania.Tests.EditMode",
     }
+    assert required.issubset(set(names)), f"Missing M1 asmdefs: {required - set(names)}"
 
     cfg = json.loads((ROOT / "colab" / "configs" / "p3_w01_pipeline_params.json").read_text(encoding="utf-8"))
     assert len(cfg["skills_scope"]) == 5 and len(cfg["characters"]) == 4
@@ -153,9 +154,21 @@ def check_asmdef_and_colab():
 def run_csharp_tests(exe_out: Path):
     assert CSC_PATH.exists(), f"Missing C# compiler at {CSC_PATH}"
     exe_out.parent.mkdir(parents=True, exist_ok=True)
-    cs_files = sorted(
-        str(p) for p in (ROOT / "unity-project" / "Assets" / "_Eirania").rglob("*.cs")
-    )
+    pure_dirs = [
+        "Core",
+        "Localization",
+        "AdaptiveLearning",
+        "Storage",
+        "StorageUnity",
+        "Worlds/W01_LetterForest",
+        "Tests/EditMode",
+    ]
+    cs_files = []
+    base = ROOT / "unity-project" / "Assets" / "_Eirania"
+    for rel in pure_dirs:
+        d = base / rel
+        if d.exists():
+            cs_files.extend(sorted(str(p) for p in d.rglob("*.cs")))
     assert len(cs_files) >= 10
 
     compile_proc = subprocess.run(
@@ -188,7 +201,7 @@ def run_csharp_tests(exe_out: Path):
 def check_constraints():
     models = []
     for r, ds, fs in os.walk(ROOT):
-        ds[:] = [d for d in ds if d not in (".venv", ".git")]
+        ds[:] = [d for d in ds if d not in (".venv", ".git", "Library", "Temp", "Obj", "Logs", "UserSettings")]
         for f in fs:
             if f.lower().endswith((".blend", ".fbx", ".glb", ".gltf")):
                 models.append(f)
@@ -201,7 +214,7 @@ def check_constraints():
         "support-" + "yhs-warp-sky",
     ]
     leaks = 0
-    for ext_root in ["Localization", "colab", "tools", "docs/03-architecture", "docs/04-audit-logs", "unity-project"]:
+    for ext_root in ["Localization", "colab", "tools", "docs/03-architecture", "docs/04-audit-logs", "unity-project/Assets", "unity-project/Packages"]:
         p_root = ROOT / ext_root
         if not p_root.exists():
             continue

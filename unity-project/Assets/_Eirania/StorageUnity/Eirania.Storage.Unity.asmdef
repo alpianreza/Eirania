@@ -1,0 +1,19 @@
+{
+  "name": "Eirania.Storage.Unity",
+  "rootNamespace": "Eirania.Storage.Unity",
+  "references": [
+    "Eirania.Core",
+    "Eirania.Learning",
+    "Eirania.Storage",
+    "Eirania.Localization"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

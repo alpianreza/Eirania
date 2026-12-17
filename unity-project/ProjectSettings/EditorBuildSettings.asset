@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/Bootstrap.unity
+    guid: 625b4b149bb87f84b9abea837dd9f2e2
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/MainMenu.unity
+    guid: 42888b5a80868ff459f745b9054e94e1
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/CharacterSelection.unity
+    guid: 29e7e61019f4f744a9d186dcc1d68f98
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/ParentGate.unity
+    guid: 0a2cd8dd7ddb5b14babcf34dfc17bb32
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/WorldMap.unity
+    guid: 94a0d219288ee32498950e0639149aed
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/W01_LetterForest.unity
+    guid: b854d9c6ffcb5eb4f9231a444ebd215e
+  - enabled: 1
+    path: Assets/_Eirania/Scenes/Settings.unity
+    guid: 05a27a27dcbe7024c88f510a8c57bf86
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  m_UseUCBPForAssetBundles: 0

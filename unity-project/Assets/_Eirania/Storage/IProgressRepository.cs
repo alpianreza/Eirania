@@ -48,6 +48,7 @@ namespace Eirania.Storage
     {
         void SaveProfile(ChildProfile profile);
         ChildProfile GetProfile(string childId);
+        IList<ChildProfile> GetAllProfiles();
         void SetLanguageSettings(string childId, string uiLocale, LanguageMode mode);
 
         NameValidationResult SetCustomCharacterName(string childId, string characterId, string rawName, bool usedSuggestion, string updatedAtUtc);

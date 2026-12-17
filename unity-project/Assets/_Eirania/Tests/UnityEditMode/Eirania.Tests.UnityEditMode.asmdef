@@ -1,0 +1,33 @@
+{
+  "name": "Eirania.Tests.UnityEditMode",
+  "rootNamespace": "Eirania.Tests.UnityEditMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Eirania.Core",
+    "Eirania.Localization",
+    "Eirania.Learning",
+    "Eirania.Storage",
+    "Eirania.Storage.Unity",
+    "Eirania.Worlds.W01",
+    "Eirania.UI",
+    "Eirania.App",
+    "Eirania.Editor",
+    "Eirania.Tests.EditMode"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

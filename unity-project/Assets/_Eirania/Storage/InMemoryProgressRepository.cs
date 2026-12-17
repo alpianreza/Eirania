@@ -36,6 +36,16 @@ namespace Eirania.Storage
             return null;
         }
 
+        public IList<ChildProfile> GetAllProfiles()
+        {
+            List<ChildProfile> list = new List<ChildProfile>(_profiles.Values);
+            list.Sort(delegate(ChildProfile a, ChildProfile b)
+            {
+                return string.Compare(a.ChildId, b.ChildId, StringComparison.Ordinal);
+            });
+            return list;
+        }
+
         public void SetLanguageSettings(string childId, string uiLocale, LanguageMode mode)
         {
             ChildProfile profile = RequireProfile(childId);

@@ -1,0 +1,18 @@
+{
+  "name": "Eirania.UI",
+  "rootNamespace": "Eirania.UI",
+  "references": [
+    "Eirania.Core",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

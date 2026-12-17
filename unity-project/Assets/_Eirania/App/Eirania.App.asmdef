@@ -1,0 +1,23 @@
+{
+  "name": "Eirania.App",
+  "rootNamespace": "Eirania.App",
+  "references": [
+    "Eirania.Core",
+    "Eirania.Localization",
+    "Eirania.Learning",
+    "Eirania.Storage",
+    "Eirania.Storage.Unity",
+    "Eirania.Worlds.W01",
+    "Eirania.UI",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

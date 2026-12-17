@@ -29,6 +29,7 @@ sysinfo.txt
 *.obb
 *.unitypackage.meta
 crashlytics-build.properties
+PackageManager.policy
 
 # === Blender Backups ===
 *.blend1
@@ -69,3 +70,4 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+unity-project/.vscode/

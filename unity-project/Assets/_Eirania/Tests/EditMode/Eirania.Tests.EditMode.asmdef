@@ -3,8 +3,10 @@
   "rootNamespace": "Eirania.Tests.EditMode",
   "references": [
     "Eirania.Core",
+    "Eirania.Localization",
     "Eirania.Learning",
     "Eirania.Storage",
+    "Eirania.Storage.Unity",
     "Eirania.Worlds.W01"
   ],
   "includePlatforms": [

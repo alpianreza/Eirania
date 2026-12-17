@@ -1,0 +1,20 @@
+{
+  "name": "Eirania.Editor",
+  "rootNamespace": "Eirania.Editor",
+  "references": [
+    "Eirania.Core",
+    "Eirania.App",
+    "Eirania.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
