@@ -370,5 +370,150 @@ namespace Eirania.Editor
             return rep;
         }
 
+        /// <summary>
+        /// Validates a supporting character asset (e.g. SUP_W01_A) against its dedicated JSON contract
+        /// without altering shared_rig_contract.json (4 main child protagonists remain HOLD).
+        /// </summary>
+        public static AssetValidationReport ValidateSupportingCharacterAsset(
+            string skFbxPath,
+            string contractResourcePath = "Contracts/sup_w01_a_contract",
+            string animFolderAssetPath = "Assets/_Eirania/Art/Supporting/SUP_W01_A/Animations")
+        {
+            AssetValidationReport rep = new AssetValidationReport { AssetPath = skFbxPath, IsDummyMode = false };
+            TextAsset ta = Resources.Load<TextAsset>(contractResourcePath);
+            if (ta == null) { rep.Errors.Add("Missing contract: " + contractResourcePath); return rep; }
+            Dictionary<string, object> root = SimpleJson.Parse(ta.text) as Dictionary<string, object>;
+            Dictionary<string, object> dims = root["dimensions"] as Dictionary<string, object>;
+            Dictionary<string, object> mb = root["mesh_budget"] as Dictionary<string, object>;
+            Dictionary<string, object> bb = root["bone_budget"] as Dictionary<string, object>;
+            List<object> reqBones = bb["deform_bones"] as List<object>;
+            List<object> reqShapes = root["required_blendshapes"] as List<object>;
+            List<object> reqAnims = root["required_animations"] as List<object>;
+
+            float targetH = ToFloat(dims["target_height_m"]);
+            float hTol = ToFloat(dims["height_tolerance_m"]);
+            float pTol = ToFloat(dims["pivot_tolerance_m"]);
+            int maxTris = ToInt(mb["max_lod0_tris"]);
+            int maxMats = ToInt(mb["max_materials"]);
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(skFbxPath);
+            if (prefab == null) { rep.Errors.Add("Failed to load GameObject at " + skFbxPath); return rep; }
+
+            ModelImporter imp = AssetImporter.GetAtPath(skFbxPath) as ModelImporter;
+            if (imp != null)
+            {
+                if (imp.animationType != ModelImporterAnimationType.Generic) rep.Errors.Add("Supporting rig must be Generic, got " + imp.animationType);
+                if (imp.skinWeights != ModelImporterSkinWeights.Standard) rep.Errors.Add("skinWeights must be Standard (max 4)");
+                if (imp.isReadable) rep.Errors.Add("Read/Write must be OFF");
+                if (imp.importCameras || imp.importLights) rep.Errors.Add("importCameras/importLights must be OFF");
+                if (!imp.importBlendShapes) rep.Errors.Add("importBlendShapes must be ON");
+            }
+
+            GameObject inst = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            try
+            {
+                LODGroup lg = inst.GetComponentInChildren<LODGroup>(true);
+                rep.HasLodGroup = (lg != null);
+                rep.LodLevelCount = lg != null ? lg.lodCount : 0;
+
+                HashSet<string> boneNames = new HashSet<string>(StringComparer.Ordinal);
+                HashSet<string> shapeNames = new HashSet<string>(StringComparer.Ordinal);
+                HashSet<Material> mats = new HashSet<Material>();
+                Bounds combined = new Bounds();
+                bool hasBounds = false;
+
+                SkinnedMeshRenderer[] smrs = inst.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                if (smrs.Length == 0) rep.Errors.Add("No SkinnedMeshRenderer found on " + skFbxPath);
+                for (int i = 0; i < smrs.Length; i++)
+                {
+                    Mesh m = smrs[i].sharedMesh;
+                    if (m == null) continue;
+                    string mn = smrs[i].name;
+                    int tri = m.triangles.Length / 3;
+                    if (mn.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase)) { rep.Lod1TriangleCount += tri; continue; }
+                    if (mn.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase)) { rep.Lod2TriangleCount += tri; continue; }
+                    rep.TriangleCount += tri;
+                    // Measure exact tight rest-pose world bounds from sharedMesh.bounds (8 corners transformed
+                    // by localToWorldMatrix), immune to SkinnedMeshRenderer rotated-bone AABB inflation &
+                    // compatible with Read/Write Enabled = OFF.
+                    Bounds mbLocal = m.bounds;
+                    Matrix4x4 l2w = smrs[i].transform.localToWorldMatrix;
+                    Vector3 bMin = mbLocal.min;
+                    Vector3 bMax = mbLocal.max;
+                    for (int cx = 0; cx < 2; cx++)
+                    for (int cy = 0; cy < 2; cy++)
+                    for (int cz = 0; cz < 2; cz++)
+                    {
+                        Vector3 wp = l2w.MultiplyPoint3x4(new Vector3(cx == 0 ? bMin.x : bMax.x, cy == 0 ? bMin.y : bMax.y, cz == 0 ? bMin.z : bMax.z));
+                        if (!hasBounds) { combined = new Bounds(wp, Vector3.zero); hasBounds = true; } else combined.Encapsulate(wp);
+                    }
+                    Transform[] bs = smrs[i].bones;
+                    if (bs != null) for (int k = 0; k < bs.Length; k++) if (bs[k] != null) boneNames.Add(bs[k].name);
+                    for (int k = 0; k < m.blendShapeCount; k++) shapeNames.Add(m.GetBlendShapeName(k));
+                    Material[] sm = smrs[i].sharedMaterials;
+                    if (sm != null) for (int k = 0; k < sm.Length; k++) if (sm[k] != null) mats.Add(sm[k]);
+                    if (m.uv == null || m.uv.Length == 0) rep.Warnings.Add("LOD0 missing UV0");
+                }
+                // Also inspect transform hierarchy under Armature for unskinned root bone (e.g. `Root`)
+                Transform[] allT = inst.GetComponentsInChildren<Transform>(true);
+                HashSet<string> allNames = new HashSet<string>(StringComparer.Ordinal);
+                for (int i = 0; i < allT.Length; i++) allNames.Add(allT[i].name);
+                for (int i = 0; i < reqBones.Count; i++)
+                {
+                    string bn = reqBones[i] as string;
+                    if (!allNames.Contains(bn)) rep.Errors.Add("Missing required bone: " + bn);
+                    else boneNames.Add(bn);
+                }
+
+                rep.BoneCount = boneNames.Count;
+                rep.BlendShapeCount = shapeNames.Count;
+                rep.MaterialCount = mats.Count;
+                rep.BoundsHeightMeters = hasBounds ? combined.size.y : 0f;
+                rep.PivotOffset = hasBounds ? new Vector3(combined.center.x, combined.min.y, combined.center.z) : Vector3.zero;
+
+                if (rep.BoneCount != reqBones.Count) rep.Errors.Add(string.Format("Expected {0} bones, found {1}", reqBones.Count, rep.BoneCount));
+                if (rep.TriangleCount <= 0 || rep.TriangleCount > maxTris) rep.Errors.Add(string.Format("LOD0 tris {0} outside [1..{1}]", rep.TriangleCount, maxTris));
+                if (rep.MaterialCount <= 0 || rep.MaterialCount > maxMats) rep.Errors.Add(string.Format("Material count {0} outside [1..{1}]", rep.MaterialCount, maxMats));
+                if (Mathf.Abs(rep.BoundsHeightMeters - targetH) > hTol) rep.Errors.Add(string.Format("Height {0:0.000}m outside {1:0.00}+/-{2:0.00}m", rep.BoundsHeightMeters, targetH, hTol));
+                if (Mathf.Abs(rep.PivotOffset.y) > pTol) rep.Errors.Add(string.Format("Pivot Y {0:0.000}m exceeds +/-{1:0.00}m", rep.PivotOffset.y, pTol));
+                for (int i = 0; i < reqShapes.Count; i++)
+                {
+                    string sn = reqShapes[i] as string;
+                    if (!shapeNames.Contains(sn)) rep.Errors.Add("Missing blendshape: " + sn);
+                }
+                if (!rep.HasLodGroup || rep.LodLevelCount < 3) rep.Errors.Add("Expected LODGroup with >= 3 levels");
+                if (rep.Lod1TriangleCount <= 0 || rep.Lod1TriangleCount >= rep.TriangleCount) rep.Errors.Add("Invalid LOD1 tri count: " + rep.Lod1TriangleCount);
+                if (rep.Lod2TriangleCount <= 0 || rep.Lod2TriangleCount >= rep.Lod1TriangleCount) rep.Errors.Add("Invalid LOD2 tri count: " + rep.Lod2TriangleCount);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+
+            // Verify all 9 animation FBX clips
+            for (int i = 0; i < reqAnims.Count; i++)
+            {
+                Dictionary<string, object> a = reqAnims[i] as Dictionary<string, object>;
+                string aname = a["name"] as string;
+                string apath = animFolderAssetPath + "/ANIM_SUP_W01_A_" + aname + ".fbx";
+                UnityEngine.Object[] subs = AssetDatabase.LoadAllAssetsAtPath(apath);
+                AnimationClip found = null;
+                if (subs != null)
+                {
+                    for (int k = 0; k < subs.Length; k++)
+                    {
+                        AnimationClip cl = subs[k] as AnimationClip;
+                        if (cl != null && !cl.name.StartsWith("__preview__", StringComparison.Ordinal)) { found = cl; break; }
+                    }
+                }
+                if (found == null || found.length <= 0.01f) rep.Errors.Add("Missing/empty AnimationClip: " + apath);
+            }
+
+            rep.Passed = (rep.Errors.Count == 0);
+            return rep;
+        }
+
+        private static float ToFloat(object o) { return (o is double) ? (float)(double)o : 0f; }
+        private static int ToInt(object o) { return (o is double) ? (int)Math.Round((double)o) : 0; }
     }
 }

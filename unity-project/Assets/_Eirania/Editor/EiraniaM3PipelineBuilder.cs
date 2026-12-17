@@ -23,6 +23,10 @@ namespace Eirania.Editor
         public const string MagicalTreeFbxAssetPath = "Assets/_Eirania/Art/Environments/W01_Test/PROP_W01_MAGICAL_TREE_TEST.fbx";
         public const string MagicalTreeTexDir = "Assets/_Eirania/Art/Environments/W01_Test/Textures";
         public const string MagicalTreeMatDir = "Assets/_Eirania/Art/Environments/W01_Test/Materials";
+        public const string SupW01ADir = "Assets/_Eirania/Art/Supporting/SUP_W01_A";
+        public const string SupW01ASkFbxPath = SupW01ADir + "/SK_SUP_W01_A.fbx";
+        public const string SupW01AControllerPath = SupW01ADir + "/AC_SUP_W01_A.controller";
+        public const string SupW01APrefabPath = SupW01ADir + "/PF_SUP_W01_A.prefab";
 
         [MenuItem("EIRANIA/Build M3 Shared Animator Controller")]
         public static void BuildSharedAnimatorController()
@@ -345,6 +349,292 @@ namespace Eirania.Editor
             finally
             {
                 GraphicsSettings.useScriptableRenderPipelineBatching = prevSrpBatching;
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+            }
+        }
+
+        /// <summary>
+        /// Imports SK_SUP_W01_A + 3 baked textures + 9 ANIM_ FBX clips, builds M_SUP_W01_A_Body.mat,
+        /// M_SUP_W01_A_Lantern.mat, AC_SUP_W01_A.controller (9 states), and PF_SUP_W01_A.prefab wired
+        /// to CompanionAvatarDriver + LipSyncDriver, then validates against sup_w01_a_contract.json.
+        /// </summary>
+        [MenuItem("EIRANIA/Build & Validate SUP_W01_A Prefab")]
+        public static void SetupAndValidateSupW01A()
+        {
+            string fullSk = Path.Combine(Application.dataPath, "..", SupW01ASkFbxPath);
+            if (!File.Exists(fullSk)) throw new FileNotFoundException("Missing " + fullSk);
+
+            // 1. Import SK FBX & textures
+            AssetDatabase.ImportAsset(SupW01ASkFbxPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            string texDir = SupW01ADir + "/Textures";
+            string albPath = texDir + "/T_SUP_W01_A_Albedo.png";
+            string aoPath = texDir + "/T_SUP_W01_A_AO.png";
+            string lanPath = texDir + "/T_SUP_W01_A_Lantern.png";
+            AssetDatabase.ImportAsset(albPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            AssetDatabase.ImportAsset(aoPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            AssetDatabase.ImportAsset(lanPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+            TextureImporter aoImp = AssetImporter.GetAtPath(aoPath) as TextureImporter;
+            if (aoImp != null && aoImp.sRGBTexture) { aoImp.sRGBTexture = false; aoImp.maxTextureSize = 512; aoImp.SaveAndReimport(); }
+            TextureImporter lanImp = AssetImporter.GetAtPath(lanPath) as TextureImporter;
+            if (lanImp != null && lanImp.maxTextureSize != 256) { lanImp.sRGBTexture = true; lanImp.maxTextureSize = 256; lanImp.SaveAndReimport(); }
+
+            Texture2D texAlb = AssetDatabase.LoadAssetAtPath<Texture2D>(albPath);
+            Texture2D texAo = AssetDatabase.LoadAssetAtPath<Texture2D>(aoPath);
+            Texture2D texLan = AssetDatabase.LoadAssetAtPath<Texture2D>(lanPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) throw new InvalidOperationException("Missing Universal Render Pipeline/Lit shader");
+
+            // 2. Build 2 URP Mobile materials & remap SK FBX
+            string matDir = SupW01ADir + "/Materials";
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", matDir));
+            string mBodyPath = matDir + "/M_SUP_W01_A_Body.mat";
+            string mLanPath = matDir + "/M_SUP_W01_A_Lantern.mat";
+
+            Material mBody = AssetDatabase.LoadAssetAtPath<Material>(mBodyPath);
+            if (mBody == null) { mBody = new Material(urpLit); AssetDatabase.CreateAsset(mBody, mBodyPath); }
+            else mBody.shader = urpLit;
+            mBody.SetColor("_BaseColor", Color.white);
+            if (texAlb != null) mBody.SetTexture("_BaseMap", texAlb);
+            if (texAo != null) { mBody.SetTexture("_OcclusionMap", texAo); mBody.SetFloat("_OcclusionStrength", 0.30f); }
+            mBody.SetFloat("_Metallic", 0.0f);
+            mBody.SetFloat("_Smoothness", 0.32f);
+            EditorUtility.SetDirty(mBody);
+
+            Material mLan = AssetDatabase.LoadAssetAtPath<Material>(mLanPath);
+            if (mLan == null) { mLan = new Material(urpLit); AssetDatabase.CreateAsset(mLan, mLanPath); }
+            else mLan.shader = urpLit;
+            Color gold = new Color(1.0f, 0.718f, 0.012f, 1.0f);
+            mLan.SetColor("_BaseColor", Color.white);
+            if (texLan != null) { mLan.SetTexture("_BaseMap", texLan); mLan.SetTexture("_EmissionMap", texLan); }
+            mLan.SetFloat("_Metallic", 0.0f);
+            mLan.SetFloat("_Smoothness", 0.72f);
+            mLan.EnableKeyword("_EMISSION");
+            mLan.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            mLan.SetColor("_EmissionColor", gold * 1.15f);
+            EditorUtility.SetDirty(mLan);
+
+            ModelImporter skImp = AssetImporter.GetAtPath(SupW01ASkFbxPath) as ModelImporter;
+            if (skImp != null)
+            {
+                skImp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                skImp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_SUP_W01_A_Body"), mBody);
+                skImp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_SUP_W01_A_Lantern"), mLan);
+                skImp.SaveAndReimport();
+            }
+
+            // Load generated Generic Avatar from SK FBX
+            Avatar skAvatar = null;
+            UnityEngine.Object[] skSubs = AssetDatabase.LoadAllAssetsAtPath(SupW01ASkFbxPath);
+            for (int i = 0; i < skSubs.Length; i++) if (skSubs[i] is Avatar) { skAvatar = (Avatar)skSubs[i]; break; }
+
+            // 3. Configure & load all 9 ANIM_ clips sharing skAvatar
+            string[] animNames = new string[] { "Idle", "Blink", "Fly", "Land", "Walk", "Talk", "Happy", "Sad", "Explain" };
+            bool[] animLoops = new bool[] { true, false, true, false, true, true, false, false, true };
+            Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
+            string animDir = SupW01ADir + "/Animations";
+            for (int i = 0; i < animNames.Length; i++)
+            {
+                string nm = animNames[i];
+                string ap = animDir + "/ANIM_SUP_W01_A_" + nm + ".fbx";
+                AssetDatabase.ImportAsset(ap, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                ModelImporter aImp = AssetImporter.GetAtPath(ap) as ModelImporter;
+                if (aImp != null)
+                {
+                    if (skAvatar != null)
+                    {
+                        aImp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                        aImp.sourceAvatar = skAvatar;
+                    }
+                    ModelImporterClipAnimation[] defClips = aImp.defaultClipAnimations;
+                    if (defClips != null && defClips.Length > 0)
+                    {
+                        defClips[0].name = nm;
+                        defClips[0].loopTime = animLoops[i];
+                        aImp.clipAnimations = new ModelImporterClipAnimation[] { defClips[0] };
+                    }
+                    aImp.SaveAndReimport();
+                }
+                UnityEngine.Object[] subs = AssetDatabase.LoadAllAssetsAtPath(ap);
+                for (int k = 0; k < subs.Length; k++)
+                {
+                    AnimationClip cl = subs[k] as AnimationClip;
+                    if (cl != null && !cl.name.StartsWith("__preview__", StringComparison.Ordinal)) { clips[nm] = cl; break; }
+                }
+            }
+
+            // 4. Build AC_SUP_W01_A.controller with all 9 states + transitions
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(SupW01AControllerPath) != null)
+            {
+                AssetDatabase.DeleteAsset(SupW01AControllerPath);
+            }
+            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(SupW01AControllerPath);
+            ac.AddParameter(CompanionAvatarDriver.ParamSpeed, AnimatorControllerParameterType.Float);
+            ac.AddParameter(CompanionAvatarDriver.ParamIsFlying, AnimatorControllerParameterType.Bool);
+            ac.AddParameter(CompanionAvatarDriver.ParamIsTalking, AnimatorControllerParameterType.Bool);
+            ac.AddParameter(CompanionAvatarDriver.ParamIsExplaining, AnimatorControllerParameterType.Bool);
+            ac.AddParameter(CompanionAvatarDriver.ParamTriggerBlink, AnimatorControllerParameterType.Trigger);
+            ac.AddParameter(CompanionAvatarDriver.ParamTriggerLand, AnimatorControllerParameterType.Trigger);
+            ac.AddParameter(CompanionAvatarDriver.ParamTriggerHappy, AnimatorControllerParameterType.Trigger);
+            ac.AddParameter(CompanionAvatarDriver.ParamTriggerSad, AnimatorControllerParameterType.Trigger);
+
+            AnimatorStateMachine sm = ac.layers[0].stateMachine;
+            Dictionary<string, AnimatorState> st = new Dictionary<string, AnimatorState>(StringComparer.Ordinal);
+            for (int i = 0; i < animNames.Length; i++)
+            {
+                string nm = animNames[i];
+                AnimatorState s = sm.AddState(nm, new Vector3(260f + (i % 3) * 240f, (i / 3) * 90f, 0f));
+                if (clips.ContainsKey(nm)) s.motion = clips[nm];
+                st[nm] = s;
+                if (nm == "Idle") sm.defaultState = s;
+            }
+            AddCondTransition(st["Idle"], st["Walk"], 0.12f, AnimatorConditionMode.Greater, CompanionAvatarDriver.ParamSpeed, 0.05f);
+            AddCondTransition(st["Walk"], st["Idle"], 0.12f, AnimatorConditionMode.Less, CompanionAvatarDriver.ParamSpeed, 0.05f);
+            AddBoolTransition(st["Idle"], st["Fly"], 0.10f, CompanionAvatarDriver.ParamIsFlying, true);
+            AddBoolTransition(st["Walk"], st["Fly"], 0.10f, CompanionAvatarDriver.ParamIsFlying, true);
+            AddBoolTransition(st["Fly"], st["Land"], 0.08f, CompanionAvatarDriver.ParamIsFlying, false);
+            AddBoolTransition(st["Idle"], st["Talk"], 0.10f, CompanionAvatarDriver.ParamIsTalking, true);
+            AddBoolTransition(st["Talk"], st["Idle"], 0.10f, CompanionAvatarDriver.ParamIsTalking, false);
+            AddBoolTransition(st["Idle"], st["Explain"], 0.12f, CompanionAvatarDriver.ParamIsExplaining, true);
+            AddBoolTransition(st["Explain"], st["Idle"], 0.12f, CompanionAvatarDriver.ParamIsExplaining, false);
+            string[][] trigStates = new string[][]
+            {
+                new string[] { "Blink", CompanionAvatarDriver.ParamTriggerBlink, "0.04" },
+                new string[] { "Land", CompanionAvatarDriver.ParamTriggerLand, "0.08" },
+                new string[] { "Happy", CompanionAvatarDriver.ParamTriggerHappy, "0.10" },
+                new string[] { "Sad", CompanionAvatarDriver.ParamTriggerSad, "0.14" },
+            };
+            for (int i = 0; i < trigStates.Length; i++)
+            {
+                AnimatorState target = st[trigStates[i][0]];
+                float blend = float.Parse(trigStates[i][2], System.Globalization.CultureInfo.InvariantCulture);
+                AnimatorStateTransition any = sm.AddAnyStateTransition(target);
+                any.duration = blend; any.hasExitTime = false; any.canTransitionToSelf = false;
+                any.AddCondition(AnimatorConditionMode.If, 0f, trigStates[i][1]);
+                AnimatorStateTransition back = target.AddTransition(st["Idle"]);
+                back.hasExitTime = true; back.exitTime = 0.92f; back.duration = 0.12f;
+            }
+            EditorUtility.SetDirty(ac);
+
+            // 5. Assemble PF_SUP_W01_A.prefab
+            GameObject skPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SupW01ASkFbxPath);
+            GameObject rootGo = new GameObject("PF_SUP_W01_A");
+            try
+            {
+                GameObject modelInst = (GameObject)PrefabUtility.InstantiatePrefab(skPrefab);
+                modelInst.transform.SetParent(rootGo.transform, false);
+                Animator anim = modelInst.GetComponent<Animator>();
+                if (anim == null) anim = modelInst.AddComponent<Animator>();
+                anim.runtimeAnimatorController = ac;
+                if (skAvatar != null) anim.avatar = skAvatar;
+                anim.applyRootMotion = false;
+
+                SkinnedMeshRenderer lod0Smr = null;
+                SkinnedMeshRenderer[] smrs = modelInst.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                for (int i = 0; i < smrs.Length; i++)
+                {
+                    if (smrs[i].name.EndsWith("_LOD0", StringComparison.OrdinalIgnoreCase)) { lod0Smr = smrs[i]; break; }
+                }
+                LipSyncDriver lip = rootGo.AddComponent<LipSyncDriver>();
+                CompanionAvatarDriver drv = rootGo.AddComponent<CompanionAvatarDriver>();
+                drv.ConfigureReferences("SUP_W01_A", anim, lod0Smr, lip, 1);
+
+                PrefabUtility.SaveAsPrefabAsset(rootGo, SupW01APrefabPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rootGo);
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            // 6. Validate against sup_w01_a_contract.json
+            AssetValidationReport rep = EiraniaAssetValidator.ValidateSupportingCharacterAsset(SupW01ASkFbxPath);
+            if (!rep.Passed)
+            {
+                throw new InvalidOperationException("SUP_W01_A validation FAILED: " + string.Join(" | ", rep.Errors.ToArray()));
+            }
+            string warnStr = rep.Warnings.Count > 0 ? string.Join("; ", rep.Warnings.ToArray()) : "none";
+            Debug.Log(string.Format(
+                "[EIRANIA-SUP-W01-A] PASS lod0={0} lod1={1} lod2={2} lodGroup={3}({4}) bones={5} shapes={6} mats={7} clips={8} height={9:0.000}m pivot=({10:0.000},{11:0.000},{12:0.000}) warnings={13}",
+                rep.TriangleCount, rep.Lod1TriangleCount, rep.Lod2TriangleCount,
+                rep.HasLodGroup, rep.LodLevelCount, rep.BoneCount, rep.BlendShapeCount,
+                rep.MaterialCount, clips.Count, rep.BoundsHeightMeters,
+                rep.PivotOffset.x, rep.PivotOffset.y, rep.PivotOffset.z, warnStr));
+        }
+
+        /// <summary>
+        /// Builds/validates SUP_W01_A and captures an offscreen 640x640 Unity 6.3 URP preview of PF_SUP_W01_A.
+        /// </summary>
+        public static void CaptureSupW01AUnityPreview()
+        {
+            SetupAndValidateSupW01A();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SupW01APrefabPath);
+            Scene temp = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneManager.SetActiveScene(temp);
+            RenderTexture rt = null;
+            Texture2D tex = null;
+            bool prevSrp = GraphicsSettings.useScriptableRenderPipelineBatching;
+            try
+            {
+                GraphicsSettings.useScriptableRenderPipelineBatching = false;
+                GameObject inst = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                // Ensure only LOD0 renders cleanly for close-up preview
+                GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                ground.transform.position = Vector3.zero;
+                ground.transform.localScale = new Vector3(2f, 1f, 2f);
+                Renderer gr = ground.GetComponent<Renderer>();
+                if (gr != null)
+                {
+                    Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+                    Material gm = new Material(unlit != null ? unlit : gr.sharedMaterial.shader);
+                    gm.SetColor("_BaseColor", new Color(0.95f, 0.91f, 0.83f, 1f));
+                    gr.sharedMaterial = gm;
+                }
+                GameObject lightGo = new GameObject("KeyLight");
+                Light light = lightGo.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 1.25f;
+                light.color = new Color(1.0f, 0.97f, 0.90f, 1f);
+                lightGo.transform.rotation = Quaternion.Euler(35f, 150f, 0f);
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.86f, 0.90f, 0.92f, 1f);
+                RenderSettings.ambientEquatorColor = new Color(0.78f, 0.76f, 0.72f, 1f);
+                RenderSettings.ambientGroundColor = new Color(0.58f, 0.52f, 0.44f, 1f);
+
+                GameObject camGo = new GameObject("PreviewCam");
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.98f, 0.95f, 0.89f, 1f);
+                cam.fieldOfView = 34f;
+                cam.nearClipPlane = 0.05f;
+                cam.farClipPlane = 30f;
+                // Model faces +Z in Unity (Blender -Y exported with axis_forward=-Z -> Unity +Z)
+                camGo.transform.position = new Vector3(0.32f, 0.34f, 1.02f);
+                camGo.transform.LookAt(new Vector3(0f, 0.24f, 0f));
+
+                rt = new RenderTexture(640, 640, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                cam.Render();
+
+                RenderTexture prevActive = RenderTexture.active;
+                RenderTexture.active = rt;
+                tex = new Texture2D(640, 640, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 640, 640), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prevActive;
+
+                string outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "art-source", "supporting", "sup_w01", "renders_3d", "sup_w01_a_unity_preview.png"));
+                Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+                byte[] png = tex.EncodeToPNG();
+                File.WriteAllBytes(outPath, png);
+                Debug.Log(string.Format("[EIRANIA-SUP-W01-A-PREVIEW] PASS out={0} bytes={1} gpu={2}", outPath, png.Length, SystemInfo.graphicsDeviceName));
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+            finally
+            {
+                GraphicsSettings.useScriptableRenderPipelineBatching = prevSrp;
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
             }

@@ -51,7 +51,7 @@ def check_contracts():
 
 
 def check_blender_and_colab():
-    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py")
+    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py", "build_sup_w01_a_mcp.py", "build_sup_w01_a_bpy.py")
     for fn in scripts:
         p = ROOT / "tools" / "blender" / fn
         assert p.exists(), f"Missing {p}"
@@ -69,7 +69,7 @@ def check_blender_and_colab():
 
 def check_assets_and_constraints():
     sup_dir = ROOT / "art-source" / "supporting" / "sup_w01"
-    for fn in ("sup_w01_a_owlet.jpg", "sup_w01_b_firefly.jpg", "sup_w01_c_squirrel.jpg", "sup_w01_3concepts_comparison.jpg"):
+    for fn in ("sup_w01_a_owlet.jpg", "sup_w01_b_firefly.jpg", "sup_w01_c_squirrel.jpg", "sup_w01_3concepts_comparison.jpg", "sup_w01_silhouettes.jpg"):
         p = sup_dir / fn
         assert p.exists() and p.stat().st_size > 10_000, f"Missing or empty {p}"
 
@@ -87,6 +87,8 @@ def check_assets_and_constraints():
                 rel = os.path.relpath(full, ROOT).replace("\\", "/")
                 if rel.startswith(("art-source/environments/w01_test/", "unity-project/Assets/_Eirania/Art/Environments/W01_Test/")):
                     exp_prop_models.append(rel)
+                elif rel.startswith(("art-source/supporting/sup_w01/", "unity-project/Assets/_Eirania/Art/Supporting/SUP_W01_A/")):
+                    pass  # SUP_W01_A explicitly approved by user for 3D production
                 elif rel.startswith(("art-source/characters/", "art-source/supporting/", "unity-project/Assets/_Eirania/Art/Characters/", "unity-project/Assets/_Eirania/Art/Supporting/")):
                     char_models.append(rel)
                 else:
@@ -106,6 +108,8 @@ def check_assets_and_constraints():
         "PHASE_3_MAGICAL_TREE_ASSET_QA.md",
         "PHASE_3_AI_3D_PRODUCTION_ARCHITECTURE.md",
         "PHASE_3_MCP_PRECOMMIT_AUDIT.md",
+        "SUP_W01_A_PRODUCTION_REPORT.md",
+        "docs/03-architecture/SUP_W01_A_OWLET_CONCEPT_PACKAGE.md",
     ):
         if (ROOT / opt).exists():
             docs.append(opt)

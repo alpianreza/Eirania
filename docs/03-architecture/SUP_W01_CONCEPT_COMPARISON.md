@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | **Task ID** | `EIR-P3-M3-SUP01` |
-| **Status** | `DRAFT — AWAITING USER SELECTION (D4)` |
+| **Status** | `ARCHIVED DECISION — OPTION A SELECTED FOR CONCEPT DEV (D4)` |
 | **Assigned Agent** | Character Designer + Art Director + Learning Designer |
 | **Tanggal** | 2026-12-17 |
 | **Input** | Keputusan `D4: D`, [ENVIRONMENT_BIBLE.md](file:///c:/Users/REZA/Documents/Eirania/docs/02-design-system/ENVIRONMENT_BIBLE.md), [PHASE_3_M3_EXECUTION_PLAN.md](file:///c:/Users/REZA/Documents/Eirania/PHASE_3_M3_EXECUTION_PLAN.md) |
@@ -24,6 +24,7 @@
 
 ## 2. Preview Visual (Klik untuk Membuka)
 - **Papan Perbandingan Side-by-Side (3 Kandidat + Palet + Skala):** [sup_w01_3concepts_comparison.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/supporting/sup_w01/sup_w01_3concepts_comparison.jpg)
+- **Uji Siluet Solid & Skala (`#1F2D4D` + badge `56 px` vs Acuan `1.00 m`):** [sup_w01_silhouettes.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/supporting/sup_w01/sup_w01_silhouettes.jpg)
 - **Opsi A — Anak Burung Hantu Kayu-Lentera:** [sup_w01_a_owlet.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/supporting/sup_w01/sup_w01_a_owlet.jpg)
 - **Opsi B — Kunang-Kunang Bersayap Daun:** [sup_w01_b_firefly.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/supporting/sup_w01/sup_w01_b_firefly.jpg)
 - **Opsi C — Tupai Penjaga Daun Huruf:** [sup_w01_c_squirrel.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/supporting/sup_w01/sup_w01_c_squirrel.jpg)
@@ -42,6 +43,8 @@
 | **Peran Gameplay & Hint** | Dada lentera menyala lembut saat membacakan bunyi huruf; sayap menunjuk kartu | Melayang langsung ke atas kartu target pada **Hint Level 1–2** tanpa perlu *pathfinding* lantai | Melompat di tunggul kayu & mengeluarkan gulungan daun saat membuka koleksi `A–E` |
 | **Kecocokan Tema `W01`** | **Sangat tinggi** — selaras langsung dengan motif *Lentera Fonik* & *Pohon Akar Huruf* | **Tinggi** — selaras dengan ambient kunang-kunang & daun hutan | **Tinggi** — selaras dengan tunggul kayu & koleksi daun huruf |
 | **Kompleksitas 3D & Rig (Android)** | **Ringkas (`~2.400 tris`, `14` bone)** — bentuk bundar mulus, nol risiko clipping | **Paling ringkas (`~2.000 tris`, `16` bone)** — sayap mudah dianimasikan, nol kontak kaki-tanah | **Sedang (`~3.100 tris`, `18` bone)** — ekor melengkung & tali tas butuh weight paint rapi |
+| **Potensi Animasi (`Idle/Hint/Celebrate`)** | Kedip mata besar, kepak sayap menunjuk, *head-tilt* penasaran, pulsasi lentera dada | *Hover* lembut berpola angka-8, kibas sayap daun, jejak kilau menuju kartu target | Lompat kecil (*squash-stretch*), ekor mengembang saat *Celebrate*, buka gulungan daun |
+| **Kesesuaian Usia 2–7 Tahun** | **Sangat aman (2–7 thn)** — mata ramah & siluet bundar menenangkan balita 2–3 thn | **Aman (2–7 thn)** — cahaya hangat menarik fokus tanpa stimulus menyilaukan | **Aman (3–7 thn optimal)** — energi tinggi cocok untuk anak lebih aktif |
 
 ---
 

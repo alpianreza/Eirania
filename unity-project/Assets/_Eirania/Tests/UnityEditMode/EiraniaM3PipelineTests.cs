@@ -91,6 +91,50 @@ namespace Eirania.Tests.UnityEditMode
         }
 
         [Test]
+        public void M3_SupW01A_ContractPrefabAndAnimator_Valid()
+        {
+            TextAsset c = Resources.Load<TextAsset>("Contracts/sup_w01_a_contract");
+            Assert.IsNotNull(c, "Missing sup_w01_a_contract.json");
+            Dictionary<string, object> root = SimpleJson.Parse(c.text) as Dictionary<string, object>;
+            Assert.AreEqual("SUP_W01_A", root["character_id"] as string);
+
+            AssetValidationReport rep = EiraniaAssetValidator.ValidateSupportingCharacterAsset(EiraniaM3PipelineBuilder.SupW01ASkFbxPath);
+            Assert.IsTrue(rep.Passed, string.Join(" | ", rep.Errors.ToArray()));
+            Assert.AreEqual(14, rep.BoneCount);
+            Assert.AreEqual(9, rep.BlendShapeCount);
+            Assert.LessOrEqual(rep.TriangleCount, 2400);
+            Assert.LessOrEqual(rep.MaterialCount, 2);
+            Assert.AreEqual(0.50f, rep.BoundsHeightMeters, 0.02f);
+            Assert.AreEqual(0f, rep.PivotOffset.y, 0.02f);
+            Assert.IsTrue(rep.HasLodGroup && rep.LodLevelCount >= 3);
+
+            AnimatorController ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(EiraniaM3PipelineBuilder.SupW01AControllerPath);
+            Assert.IsNotNull(ac, "Missing AC_SUP_W01_A.controller");
+            ChildAnimatorState[] states = ac.layers[0].stateMachine.states;
+            Dictionary<string, Motion> stateMap = new Dictionary<string, Motion>();
+            for (int i = 0; i < states.Length; i++) stateMap[states[i].state.name] = states[i].state.motion;
+            string[] expected = new string[] { "Idle", "Blink", "Fly", "Land", "Walk", "Talk", "Happy", "Sad", "Explain" };
+            Assert.AreEqual(9, stateMap.Count, "Expected exactly 9 states in AC_SUP_W01_A");
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.IsTrue(stateMap.ContainsKey(expected[i]), "Missing state: " + expected[i]);
+                Assert.IsNotNull(stateMap[expected[i]], "Missing AnimationClip motion on state: " + expected[i]);
+            }
+
+            GameObject pf = AssetDatabase.LoadAssetAtPath<GameObject>(EiraniaM3PipelineBuilder.SupW01APrefabPath);
+            Assert.IsNotNull(pf, "Missing PF_SUP_W01_A.prefab");
+            CompanionAvatarDriver drv = pf.GetComponent<CompanionAvatarDriver>();
+            LipSyncDriver lip = pf.GetComponent<LipSyncDriver>();
+            Animator anim = pf.GetComponentInChildren<Animator>();
+            Assert.IsNotNull(drv);
+            Assert.IsNotNull(lip);
+            Assert.IsNotNull(anim);
+            Assert.IsNotNull(anim.runtimeAnimatorController);
+            Assert.IsNotNull(anim.avatar);
+            Assert.AreEqual("SUP_W01_A", drv.CharacterId);
+        }
+
+        [Test]
         public void M3_CharacterAnimatorDriver_And_LipSyncDriver_WorkOnGreyboxAndTimeline()
         {
             GameObject go = GreyboxAvatarFactory.Create(CharacterRoster.Girl02, null, Vector3.zero);

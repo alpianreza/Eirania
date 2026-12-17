@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "SUP_W01_A",
+  "role": "supporting_companion",
+  "world_id": "W01_LETTER_FOREST",
+  "suggested_display_name": "Lenteru",
+  "name_status": "APPROVED_WORKING_NAME",
+  "species_concept": "Burung Hantu Kayu-Lentera (Baby Wooden-Lantern Owlet)",
+  "notes": "Separate from shared_rig_contract.json (4 main Indonesian child protagonists remain unchanged and HOLD).",
+  "dimensions": {
+    "target_height_m": 0.50,
+    "height_tolerance_m": 0.02,
+    "pivot_tolerance_m": 0.02
+  },
+  "mesh_budget": {
+    "max_lod0_tris": 2400,
+    "max_materials": 2,
+    "require_lods": true,
+    "max_skin_weights_per_vertex": 4,
+    "required_materials": [
+      "M_SUP_W01_A_Body",
+      "M_SUP_W01_A_Lantern"
+    ]
+  },
+  "bone_budget": {
+    "required_bone_count": 14,
+    "deform_bones": [
+      "Root",
+      "Pelvis",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "Ear_L",
+      "Ear_R",
+      "Leaf_Stem",
+      "Wing_L",
+      "Wing_R",
+      "Tail",
+      "Foot_L",
+      "Foot_R"
+    ]
+  },
+  "required_blendshapes": [
+    "BS_Blink_L",
+    "BS_Blink_R",
+    "BS_Smile",
+    "BS_Surprised",
+    "BS_Sad",
+    "BS_Happy_Squint",
+    "jawOpen",
+    "mouthEE",
+    "mouthO"
+  ],
+  "required_animations": [
+    { "name": "Idle", "frames": 60, "fps": 30, "loop": true },
+    { "name": "Blink", "frames": 12, "fps": 30, "loop": false },
+    { "name": "Fly", "frames": 20, "fps": 30, "loop": true },
+    { "name": "Land", "frames": 24, "fps": 30, "loop": false },
+    { "name": "Walk", "frames": 24, "fps": 30, "loop": true },
+    { "name": "Talk", "frames": 36, "fps": 30, "loop": true },
+    { "name": "Happy", "frames": 36, "fps": 30, "loop": false },
+    { "name": "Sad", "frames": 48, "fps": 30, "loop": false },
+    { "name": "Explain", "frames": 48, "fps": 30, "loop": true }
+  ],
+  "palette_hex": {
+    "wood_body": "#8D5B4C",
+    "cream_belly": "#D9B382",
+    "leaf_cap": "#68B684",
+    "heart_lantern": "#FFB703"
+  }
+}
