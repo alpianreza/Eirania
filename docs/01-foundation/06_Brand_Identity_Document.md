@@ -57,7 +57,7 @@ EIRANIA berkomunikasi dengan dua audiens yang berbeda namun saling melengkapi:
 
 ### B. Contoh Copy Ringkas (Play Store / Pitch)
 - **Headline ID:** *EIRANIA — Dunia Petualangan Belajar 3D yang Aman & Menyenangkan untuk Usia 2–7 Tahun.*
-- **Sub-headline:** *Main, jelajah, dan bertumbuh bersama dua sahabat anak manusia EIRANIA (`MC_BOY_TBD` & `MC_GIRL_TBD`) dalam petualangan bilingual (`id-ID` & `en-US`) — tanpa iklan, tanpa hukuman, bisa dimainkan offline.*
+- **Sub-headline:** *Main, jelajah, dan bertumbuh bersama sahabat anak Indonesia EIRANIA (4 pilihan karakter termasuk opsi berhijab dengan nama kustom keluarga — saran opsional Daru, Danis, Kinasih, & Shafia) dalam petualangan Bahasa Indonesia sambil belajar Bahasa Inggris (`id-ID` & `en-US`) — tanpa iklan, tanpa hukuman, bisa dimainkan offline.*
 - **Versi EN (Untuk Store Listing Global / Story Castle):** *A Magical 3D World of Learning. Adaptive, voice-first educational adventures for ages 2–7 — zero ads, offline-ready, and parent-approved.*
 
 ---
@@ -78,7 +78,7 @@ EIRANIA berkomunikasi dengan dua audiens yang berbeda namun saling melengkapi:
 ### B. Arahan Tipografi & Logo
 - **Tipografi Anak (UI & Huruf Belajar):** Wajib menggunakan *rounded sans-serif* ramah pembaca awal yang memiliki bentuk **`a` dan `g` tingkat tunggal (*single-storey*)** serta pembedaan jelas antara `I` kapital, `l` kecil, dan angka `1`. *(Kandidat font berlisensi terbuka seperti Fredoka / Nunito / Andika atau alternatif sejenis akan diaudit lisensi komersial & keterbacaannya pada Phase 2 UI Design System.)*
 - **Tipografi Orang Tua:** Sans-serif bersih berhierarki jelas untuk keterbacaan ringkasan progres dan kendali pengaturan.
-- **Arahan Logo & App Icon:** Wordmark **EIRANIA** dengan sudut melengkung lembut dan siluet hangat, didampingi ikon aplikasi berwajah ekspresif **dua karakter utama anak manusia EIRANIA** (atau lambang dunia magis bersama keduanya) yang tetap terbaca jelas pada ukuran kecil `48x48 px` di layar Android.
+- **Arahan Logo & App Icon:** Wordmark **EIRANIA** dengan sudut melengkung lembut dan siluet hangat, didampingi ikon aplikasi berwajah ekspresif **karakter anak Indonesia EIRANIA** (roster `IB1`, `IB3`, `IG1` kuncir kuda, `IG3` berhijab; bebas teks nama agar tetap kompatibel dengan *custom naming* berbagai profil keluarga) yang tetap terbaca jelas pada ukuran kecil `48x48 px` di layar Android.
 - **Aturan Penggunaan Logo:** Jaga *clear space* minimum selebar tinggi huruf `E`; **dilarang** menarik proporsi logo, menempatkan di atas latar terlalu ramai tanpa kontras, atau mengganti warna di luar palet resmi.
 
 ### C. Sonic Branding
@@ -89,7 +89,7 @@ EIRANIA berkomunikasi dengan dua audiens yang berbeda namun saling melengkapi:
 ## 6. Konvensi Penamaan Aset & Sinkronisasi Token
 
 Seluruh aset merek, UI, dan 3D mengikuti penamaan *lowercase kebab-case* atau *PascalCase* terstruktur untuk memudahkan integrasi Phase 2 (`docs/brand-guidelines.md` -> `assets/design-tokens.json`):
-- Karakter Utama: `char_mc_boy_<varian>`, `char_mc_girl_<varian>` *(setelah nama final disetujui di Phase 2)*; Karakter Pendukung: `sup_w01_<nama>_<varian>`.
+- Karakter Utama: `CHAR_MC_BOY_01` (`IB1`), `CHAR_MC_BOY_02` (`IB3`), `CHAR_MC_GIRL_01` (`IG1`), `CHAR_MC_GIRL_02` (`IG3`) (aset prefabs: `char_mc_boy_01_<varian>`..`char_mc_girl_02_<varian>`; *display name* dikonfigurasi orang tua, saran opsional *Daru/Danis/Kinasih/Shafia*); Karakter Pendukung: `sup_w01_<nama>_<varian>`.
 - Dunia: `env_w01_<objek>` hingga `env_w06_<objek>`.
 - Audio VO: `vo_<lang>_<world>_<konteks>` (contoh: `vo_id_w01_find_a`, `vo_en_w06_greeting`).
 
@@ -111,5 +111,5 @@ Sesuai catatan Bagian 2 Brief bahwa **EIRANIA** masih berstatus nama kerja proye
 
 ## 8. Asumsi Terbuka untuk Gate 1
 
-1. Maskot ikon aplikasi v1.0 diusulkan menampilkan **dua karakter utama anak manusia EIRANIA** setelah riset penamaan (`EIRANIA_CHARACTER_NAMING_RESEARCH.md`), konsep visual (`EIRANIA_CHARACTER_CONCEPTS.md`), dan *Character Bible* disetujui pengguna di Phase 2.
+1. Maskot ikon aplikasi v1.0 diusulkan menampilkan perwakilan **karakter anak Indonesia EIRANIA (`IB1`, `IB3`, `IG1`, `IG3`)** sesuai [Character System V2 Indonesia](../02-design-system/EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md) tanpa mengunci nama permanen (*Daru, Danis, Kinasih, Shafia* opsional).
 2. Penetapan nama studio penerbit (*publisher legal entity*) untuk Android Package ID (`com.<studio>.eirania`) dan akun Google Play Console akan dikonfirmasi oleh user sebelum Phase 3/4.

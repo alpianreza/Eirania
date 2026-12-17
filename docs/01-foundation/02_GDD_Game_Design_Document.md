@@ -80,7 +80,7 @@ Jelajahi Adventure Map -> Selesaikan 1–2 Misi Harian Lembut -> Kumpulkan Kolek
 
 ## 6. Sistem Karakter Utama Anak Manusia & Supporting Characters
 
-Pemain memilih salah satu dari **2 karakter utama anak manusia (`MC_BOY_TBD` laki-laki atau `MC_GIRL_TBD` perempuan, usia visual 4–6 tahun, nama final menunggu riset & persetujuan Phase 2)** yang **menjelajahi seluruh 6 dunia** dengan kemampuan belajar **100% setara** tanpa asosiasi gender pada pelajaran. Hewan lucu, makhluk fantasi, dan NPC di setiap dunia hanya berperan sebagai **Supporting Characters** yang membantu penjelasan, petunjuk, dan cerita. Seluruh karakter utama wajib mendukung minimal **10 state animasi** (plus dukungan 3 Mode Pembelajaran Bilingual: `Indonesian`, `English`, & `Bilingual` tanpa mencampur bahasa secara acak dalam satu instruksi):
+Pemain memilih satu dari **4 karakter utama anak Indonesia (`CHAR_MC_BOY_01` `IB1`, `CHAR_MC_BOY_02` `IB3` berkopiah, `CHAR_MC_GIRL_01` `IG1` kuncir kuda satu, `CHAR_MC_GIRL_02` `IG3` berhijab *bergo*; usia visual 4–6 tahun, *shared base rig* `1.00 m`; saran nama opsional *Daru, Danis, Kinasih, Shafia* dapat diubah orang tua)** yang **menjelajahi seluruh 6 dunia** dengan kemampuan belajar **100% setara** tanpa stereotip gender. Hewan lucu, makhluk fantasi, dan NPC di setiap dunia hanya berperan sebagai **Supporting Characters** yang membantu penjelasan, petunjuk, dan cerita. Di layar UI, subtitle, dan dialog teks, nama karakter disuntikkan dinamis lewat `{active_char_name}` (*fallback* `"Sahabat"` / `"Friend"`), sementara audio VO offline menggunakan **2 profil suara universal** (laki-laki & perempuan) tanpa hardcode nama. Seluruh karakter utama mendukung minimal **10 state animasi** (+ mode **Indonesia-First + Belajar Inggris** tanpa mencampur bahasa secara acak dalam 1 instruksi):
 1. `Idle` (bernapas lembut, berkedip, menoleh sesekali, melambaikan tangan saat lama tidak disentuh).
 2. `Walking` (berjalan santai mengikuti jalur hub).
 3. `Running` (berlari antusias saat menuju mini-game atau mengejar objek).
@@ -111,7 +111,7 @@ Pemain memilih salah satu dari **2 karakter utama anak manusia (`MC_BOY_TBD` lak
 | Elemen Vertical Slice | Spesifikasi Terkunci untuk Phase 3 |
 | :--- | :--- |
 | **Lokasi** | `W01_LETTER_FOREST` — 1 area pembuka kecil (sungai mini, 3 pohon bergoyang, rumput shader gerak, portal mini-game) |
-| **Karakter** | **2 Karakter Utama Anak Manusia (`MC_BOY_TBD` & `MC_GIRL_TBD`)** — rig lengkap, 10 state animasi minimum, voice terpisah `id-ID` & `en-US` *(nama & konsep final menunggu persetujuan Phase 2)* |
+| **Karakter** | **4 Karakter Anak Indonesia (`CHAR_MC_BOY_01` `IB1`, `CHAR_MC_BOY_02` `IB3`, `CHAR_MC_GIRL_01` `IG1` kuncir kuda, `CHAR_MC_GIRL_02` `IG3` berhijab)** — *shared base rig*, 10 state animasi minimum, 2 profil VO universal offline `id-ID` & `en-US`, & *display name* `{active_char_name}` *(acuan `EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md` DRAFT; model 3D final menunggu izin user)* |
 | **Mini-Game** | **Mengenal & Mencocokkan Huruf `A–E`** (mode `id-ID`, `en-US`, & `Bilingual` + audio + subtitle + demo visual) |
 | **Sistem** | Adaptive Engine dasar untuk node `LF.ALPHA.A..E` per locale tersimpan ke SQLite lokal + 1 modal **Parent Gate** uji coba |
 | **Target Verifikasi** | APK ARM64 berjalan stabil >= 30 FPS di MuMuPlayer / Android fisik via ADB tanpa error |
@@ -120,5 +120,5 @@ Pemain memilih salah satu dari **2 karakter utama anak manusia (`MC_BOY_TBD` lak
 
 ## 9. Asumsi Terbuka untuk Gate 1
 
-1. Nama dan desain final **2 karakter utama anak manusia** serta seluruh *supporting characters* baru dikunci di Phase 2 setelah laporan `EIRANIA_CHARACTER_NAMING_RESEARCH.md` dan `EIRANIA_CHARACTER_CONCEPTS.md` disetujui pengguna.
-2. Pada Phase 3, pengalaman **Bilingual Core (`id-ID`, `en-US`, & `Bilingual Mode`)** langsung diuji bersama 1 dunia dan 1 mini-game huruf `A–E`.
+1. Konsep karakter telah berkembang ke standar V2 Indonesia-First **4 karakter anak Indonesia (`IB1`, `IB3`, `IG1` kuncir kuda, `IG3` berhijab)** dengan **Custom Character Naming** (*Daru, Danis, Kinasih, Shafia* opsional); model 3D final menunggu persetujuan akhir Phase 2 sebelum masuk Phase 3.
+2. Pada Phase 3, pengalaman default **`Indonesia-First + Belajar Inggris` (`ui_locale = 'id-ID'`, mode `BILINGUAL`)** langsung diuji bersama 1 dunia `W01` dan mini-game huruf `A–E`.

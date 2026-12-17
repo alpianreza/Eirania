@@ -19,19 +19,19 @@
 ## 1. Aturan Fundamental Suara & Bahasa
 
 1. **Larangan Satu Suara untuk Dua Bahasa:** Bahasa Indonesia (`id-ID`) **wajib** memakai pengisi suara penutur asli Indonesia (aksen alami, hangat, jelas), dan American English (`en-US`) **wajib** memakai pengisi suara penutur asli *American English*. Dilarang menggunakan satu model/aktor suara yang sama untuk kedua bahasa jika pelafalannya menjadi tidak autentik.
-2. **Audio-First Reliability:** Seluruh file audio dialog, instruksi, dan kosakata untuk konten yang telah diunduh dibundel offline di perangkat (tidak boleh memanggil API TTS *live* saat anak bermain).
+2. **Audio-First & 2 Profil VO Universal Offline Reliability:** Seluruh file audio dialog, instruksi, dan kosakata untuk konten yang telah diunduh dibundel offline di perangkat (**dilarang** memanggil API TTS *live* saat anak bermain). Demi menjaga ukuran AAB/Addressables Android tetap ringkas meski ada **4 pilihan karakter anak Indonesia**, rekaman VO utama memakai **2 profil suara universal** (`VOICE_HERO_BOY` untuk `CHAR_MC_BOY_01`/`02`, `VOICE_HERO_GIRL` untuk `CHAR_MC_GIRL_01`/`02`) dengan pelafalan `id-ID` dan `en-US` terpisah tanpa pernah me-hardcode nama karakter — nama kustom tampil di UI & subtitle lewat token `{active_char_name}`.
 3. **Sinkronisasi Subtitle & Visual:** Setiap klip suara instruksi memiliki metadata durasi/penanda waktu untuk menampilkan subtitle serempak dan memicu animasi `Talking` + penunjuk visual.
 
 ---
 
 ## 2. Profil Suara Karakter Utama & Pendamping
 
-*(Catatan: Nama dan desain akhir dua karakter utama anak manusia masih berstatus TBD menunggu riset & persetujuan Phase 2; seluruh profil suara wajib menjaga **kepribadian dan ekspresi emosional yang konsisten** antara versi `id-ID` dan `en-US`.)*
+*(Catatan: Roster aktif V2 menampilkan **4 karakter anak Indonesia (`IB1`, `IB3`, `IG1` kuncir kuda, `IG3` berhijab)** dengan nama kustom orang tua — saran opsional *Daru, Danis, Kinasih, Shafia* — tanpa menyebut nama di rekaman VO. Seluruh profil suara menjaga **kepribadian hangat konsisten** antara pengantar `id-ID` dan pembelajaran kosakata/kalimat `en-US`.)*
 
 | Peran Suara | Kepribadian & Warna Vokal | Spesifikasi `id-ID` | Spesifikasi `en-US` |
 | :--- | :--- | :--- | :--- |
-| **`MC_BOY_TBD` (Karakter Utama Laki-Laki)** | Penuh rasa ingin tahu, ceria, suportif, energi hangat anak usia ~6–8 thn (*child-friendly playful*) | Native Indonesian voice; intonasi ramah tidak melengking; tempo ~115–125 WPM | Native American English voice; artikulasi jernih; karakter ceria & hangat setara versi ID |
-| **`MC_GIRL_TBD` (Karakter Utama Perempuan)** | Imajinatif, ramah, percaya diri, penuh semangat eksplorasi, lembut namun ekspresif | Native Indonesian voice; vokal jernih, penuh empati saat memberi petunjuk | Native American English voice; pelafalan *General American* jernih & bersahabat |
+| **`VOICE_HERO_BOY` (Berlaku untuk `CHAR_MC_BOY_01` `IB1` & `CHAR_MC_BOY_02` `IB3`)** | Penuh rasa ingin tahu, ceria, suportif, energi hangat anak Indonesia ~6–8 thn (*child-friendly playful*), sapaan universal tanpa hardcode nama | Native Indonesian voice; intonasi ramah alami tanpa aksen dibuat-buat; tempo ~115–125 WPM | Native American English voice; artikulasi jernih ramah pembelajar Indonesia; karakter ceria & hangat setara versi ID |
+| **`VOICE_HERO_GIRL` (Berlaku untuk `CHAR_MC_GIRL_01` `IG1` & `CHAR_MC_GIRL_02` `IG3`)** | Imajinatif, ramah, percaya diri, penuh semangat eksplorasi, lembut namun ekspresif, sapaan universal tanpa hardcode nama | Native Indonesian voice; vokal jernih, penuh empati saat memberi petunjuk | Native American English voice; pelafalan *General American* jernih untuk kosakata & frasa belajar |
 | **Supporting Characters (Per Dunia)** | Unik namun tidak menyeramkan atau mengganggu (ramah untuk usia 2–7 thn) | Aksen ID natural sesuai karakter pendamping dunia | Aksen `en-US` natural yang mempertahankan sifat karakter sama |
 | **Narator Pemandu (Untuk Orang Tua / Pengantar Cerita)** | Tenang, dewasa hangat seperti pendongeng (*storyteller*), sabar | Suara dewasa lembut (pria/wanita) dengan jeda napas jelas | Native *General American* warm storyteller |
 

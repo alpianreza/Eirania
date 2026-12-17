@@ -44,11 +44,11 @@
 | Kapabilitas / Konten | Phase 3 — Vertical Slice | Phase 5/7 — Release v1.0 | Post-Launch (v1.1+) |
 | :--- | :--- | :--- | :--- |
 | **Dunia Pembelajaran** | 1 zona kecil `W01_LETTER_FOREST` *(kandidat utama)* | **6 Dunia Lengkap** (`W01`–`W06`) | Event tematik musiman & sub-area ekspansi |
-| **Karakter Utama & Pendukung** | **2 Karakter Utama Anak Manusia (`MC_BOY_TBD` & `MC_GIRL_TBD`)**, usia visual 4–6 thn *(nama/desain final menunggu riset & approval Phase 2)*; kemampuan belajar setara | **2 Karakter Utama Anak Manusia** menjelajahi seluruh 6 dunia + *Supporting Characters* orisinal (hewan/fantasi/NPC) tiap dunia | Kostum/aksesori edukatif tanpa RNG/lootbox |
+| **Karakter Utama & Pendukung** | **4 Karakter Utama Anak Indonesia (`CHAR_MC_BOY_01` `IB1`, `CHAR_MC_BOY_02` `IB3`, `CHAR_MC_GIRL_01` `IG1` kuncir kuda, `CHAR_MC_GIRL_02` `IG3` berhijab)**, tinggi `1.00 m` *shared rig* *(saran nama opsional: Daru, Danis, Kinasih, Shafia)*; kemampuan belajar setara | **4 Karakter Utama Anak Indonesia (`CHAR_MC_BOY_01..CHAR_MC_GIRL_02`)** dengan nama kustom per profil menjelajahi seluruh 6 dunia + *Supporting Characters* orisinal tiap dunia | Kostum/aksesori edukatif tanpa RNG/lootbox |
 | **Mini-Game & Aktivitas** | 1 mini-game (*Akar Huruf* `A–E`) | 18+ mini-game modular (3 per dunia) + cerita interaktif | Mode kreasi baru & paket cerita lanjutan |
 | **Adaptive Learning Engine** | Rule engine dasar 5 *skill node* (`A–E`) | Penuh lintas 6 dunia + *spaced repetition* Leitner | Kalibrasi kurva adaptif berbasis data agregat anonim |
 | **Penyimpanan & Sync** | SQLite lokal (1 profil uji) | Multi-profil SQLite lokal + **Parent Dashboard** lengkap | Cloud sync opsional Supabase (di balik Parent Gate) |
-| **Audio & Bahasa** | **Bilingual Core sejak awal:** `id-ID` + `en-US` + Mode Bilingual untuk `A–E`, dengan **2 voice terpisah** (native ID & native EN) + subtitle | Penuh **3 Mode (`Indonesian`, `English`, `Bilingual`)** di 6 dunia, audio offline, & subtitle sinkron | Paket bahasa tambahan tanpa ubah arsitektur inti |
+| **Audio & Bahasa** | **Indonesia-First + Belajar Inggris:** default `id-ID` pengantar utama + modul kata `en-US` untuk `A–E`, dengan **2 profil VO universal offline terpisah** (ID & EN) + subtitle | Penuh **3 Mode (`ID_ONLY`, `BILINGUAL [ID+EN Default]`, `EN_ONLY`)** di 6 dunia, audio offline, & subtitle sinkron | Paket bahasa tambahan tanpa ubah arsitektur inti |
 | **Monetisasi** | Tidak ada (demo gate saja) | **Freemium Zero-Ads** via Google Play Billing + Parent Gate | Paket keluarga / institusi PAUD (jika relevan) |
 
 ---
@@ -57,17 +57,17 @@
 
 | ID | Fitur | Deskripsi Kebutuhan | Prioritas | Fase |
 | :---: | :--- | :--- | :---: | :---: |
-| **FR-01** | **Onboarding & Pemilih Profil** | Buat/pilih hingga 4 profil anak (nama panggilan/avatar karakter, kelompok usia awal). Tidak wajib registrasi akun email untuk bermain offline. | `MUST` | Ph. 4 |
+| **FR-01** | **Onboarding & Pemilih Profil** | Buat/pilih hingga 4 profil anak (nama panggilan + pilih 1 dari **4 karakter Indonesia** `CHAR_MC_BOY_01`..`CHAR_MC_GIRL_02` termasuk opsi berhijab, **kustomisasi 4 nama secara independen** dengan saran opsional *Daru/Danis/Kinasih/Shafia*, validasi 1–16 karakter, & kelompok usia awal) dalam alur terkendali orang tua tanpa wajib email. | `MUST` | Ph. 4 |
 | **FR-02** | **Adventure Map 3D & Hub** | Peta petualangan interaktif menampilkan 6 dunia dengan status eksplorasi, misi harian lembut, dan transisi ke zona belajar. | `MUST` | Ph. 4 |
 | **FR-03** | **6 Learning Worlds** | Implementasi dunia `W01`–`W06` sesuai kurikulum LDD, masing-masing memiliki visual, companion, ambient life, & 3 aktivitas interaktif. | `MUST` | Ph. 3–5 |
-| **FR-04** | **Voice-First Guidance** | Setiap instruksi, umpan balik benar/salah, dan tombol aksi inti memiliki narasi suara ramah anak serta animasi tunjuk (*visual cue*). | `MUST` | Ph. 3 |
+| **FR-04** | **Voice-First Guidance & 2 VO Universal Offline** | Setiap instruksi, umpan balik, dan tombol inti memakai **2 profil VO universal offline** (laki-laki & perempuan, `id-ID` & `en-US` native terpisah tanpa hardcode nama karakter & tanpa live online TTS), animasi tunjuk (*visual cue*), serta subtitle dinamis (`{active_char_name}`). | `MUST` | Ph. 3 |
 | **FR-05** | **Adaptive Learning Engine** | Catat percobaan di SQLite, hitung `mastery_score` deterministik, sesuaikan tingkat kesulitan, & jadwalkan pengulangan materi lemah. | `MUST` | Ph. 3–4 |
 | **FR-06** | **Reward & Personal Collection** | Pemberian bintang usaha (*effort stars*), lencana pencapaian (*achievements*), & koleksi objek dunia (buku stiker/taman koleksi). | `MUST` | Ph. 4 |
 | **FR-07** | **Parent Gate** | Gerbang pelindung (tantangan perkalian/tahan 3 detik acak untuk dewasa) sebelum akses Parent Dashboard, billing, tautan luar, atau hapus data. | `MUST` | Ph. 3–4 |
-| **FR-08** | **Parent Dashboard** | Tampilkan progres per domain dalam bahasa awam, riwayat belajar, rekomendasi materi penguatan, batas durasi harian, kontrol audio/bahasa/konten, & kelola langganan. | `MUST` | Ph. 4 |
+| **FR-08** | **Parent Dashboard** | Tampilkan progres per domain dalam bahasa awam (Bahasa Indonesia utama), riwayat belajar, rekomendasi materi, **pengaturan/ubah nama 4 karakter (`CHAR_MC_BOY_01..CHAR_MC_GIRL_02`) secara independen** beserta fallback aman, batas durasi, kontrol bahasa/konten, & langganan di balik Parent Gate. | `MUST` | Ph. 4 |
 | **FR-09** | **Session Time Limiter** | Saat batas waktu harian tercapai, karakter mengantar sesi selesai secara lembut (*sleep/rest animation*), bukan memutus paksa di tengah game. | `SHOULD` | Ph. 4 |
 | **FR-10** | **Offline Asset Packs** | Base APK/AAB ramping; dunia tambahan dapat diunduh lewat Play Asset Delivery / Addressables lalu dimainkan 100% offline. | `SHOULD` | Ph. 4–5 |
-| **FR-11** | **Bilingual Core System (`id-ID` + `en-US`)** | Mendukung 3 mode (`Indonesian`, `English`, `Bilingual`) sejak awal lewat sistem lokalisasi terpusat, pemilihan bahasa saat onboarding/Parent Dashboard, suara native terpisah, subtitle, demo visual, & progres persisten tanpa reset saat ganti bahasa. | `MUST` | Ph. 3–5 |
+| **FR-11** | **Indonesia-First + Belajar Inggris (`id-ID` + `en-US`)** | Default `ui_locale = 'id-ID'` & mode `BILINGUAL` (*Indonesia Utama + Belajar Inggris*), mendukung pula `ID_ONLY` dan `EN_ONLY` lewat sistem lokalisasi terpusat, suara native terpisah, subtitle, demo visual, & progres persisten tanpa reset saat ganti bahasa. | `MUST` | Ph. 3–5 |
 | **FR-12** | **Optional Cloud Backup** | Sinkronisasi progres lintas perangkat via Supabase PostgreSQL khusus akun orang tua terautentikasi di balik Parent Gate. | `COULD` | Ph. 4+ |
 
 ---
@@ -137,8 +137,8 @@ Mengadopsi **Freemium Zero-Ads** agar ramah orang tua, transparan, dan 100% patu
 ## 9. Risiko Produk, Asumsi Terbuka & Gate 1 Checklist
 
 ### Asumsi Baseline yang Dikunci (Sesuai Master Init & Bilingual System)
-1. **Bilingual Core Sejak Hari Pertama:** Mendukung penuh **Bahasa Indonesia (`id-ID`)**, **American English (`en-US`)**, dan **Bilingual Mode** dari awal (lihat [07_BILINGUAL_LANGUAGE_ARCHITECTURE.md](./07_BILINGUAL_LANGUAGE_ARCHITECTURE.md)).
-2. **Karakter Utama & Vertical Slice Phase 3:** **2 karakter utama anak manusia (`MC_BOY_TBD` & `MC_GIRL_TBD`, nama/desain menunggu riset & approval Phase 2)** di **`W01_LETTER_FOREST`** dengan mini-game mengenal & mencocokkan huruf **`A–E`**. *(Catatan: konsep lama karakter hewan telah didepresiasi dan dicatat di [Change & Decision Report](../../EIRANIA_CHANGE_AND_DECISION_REPORT.md)).*
+1. **Indonesia-First + Belajar Bahasa Inggris:** Pengantar UI & onboarding berpusat pada **Bahasa Indonesia (`id-ID`)** dengan mode bawaan **`BILINGUAL` (*Indonesia + Belajar Inggris `en-US`*)** secara terstruktur, plus opsi `ID_ONLY` dan `EN_ONLY` (lihat [07_BILINGUAL_LANGUAGE_ARCHITECTURE.md](./07_BILINGUAL_LANGUAGE_ARCHITECTURE.md)).
+2. **4 Karakter Utama Indonesia & Vertical Slice Phase 3:** **4 karakter anak Indonesia (`CHAR_MC_BOY_01` `IB1`, `CHAR_MC_BOY_02` `IB3` kopiah, `CHAR_MC_GIRL_01` `IG1` kuncir kuda satu, `CHAR_MC_GIRL_02` `IG3` berhijab; saran opsional *Daru, Danis, Kinasih, Shafia*)** berkerangka tulang sama di **`W01_LETTER_FOREST`** dengan mini-game **`A–E`** (`EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md` DRAFT; model 3D final menunggu persetujuan pengguna). *(Konsep hewan lama didepresiasi di [Change & Decision Report](../../EIRANIA_CHANGE_AND_DECISION_REPORT.md)).*
 3. **Model Bisnis:** Freemium Zero-Ads (starter gratis + langganan/pembelian sekali di balik Parent Gate tanpa pembelian impulsif).
 4. **Merek Dagang:** Nama `EIRANIA` dan kandidat nama karakter wajib melalui pemeriksaan merek dagang (DJKI/WIPO) dan domain sebelum rilis komersial.
 

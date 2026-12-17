@@ -19,9 +19,9 @@
 ## 1. Prinsip Arsitektur Bilingual Sejak Hari Pertama
 
 Dukungan bilingual **bukan fitur terjemahan tambahan belakangan**, melainkan tulang punggung inti dari seluruh lapisan data, UI, audio, subtitle, hingga *Adaptive Learning Engine*:
-1. **Bahasa Inti v1.0:**
-   - **Bahasa Indonesia:** kode `id-ID`, locale Indonesian, penutur asli (*native Indonesian speaker*).
-   - **English:** kode `en-US`, locale American English, penutur asli (*native American English speaker*).
+1. **Bahasa Inti v1.0 (**Indonesia-First + Belajar Inggris**):**
+   - **Bahasa Indonesia (Pengantar Utama / Default `ui_locale`):** kode `id-ID`, locale Indonesian, penutur asli (*native Indonesian speaker*) — dipakai pada seluruh UI, onboarding, instruksi pengantar, & Parent Dashboard secara bawaan.
+   - **English (Pembelajaran Terstruktur & Opsi Penuh):** kode `en-US`, locale American English, penutur asli (*native American English speaker*) — dikenalkan terstruktur di mode default `BILINGUAL` (*ID + Belajar EN*) maupun penuh di mode `EN_ONLY`.
 2. **Ekstensibilitas Bahasa Masa Depan:** Semua tabel lokalisasi dan `skill_mastery` diindeks memakai BCP-47 `locale` sehingga penambahan bahasa baru (mis. `ms-MY`, `ar-SA`, atau bahasa daerah) cukup menambah direktori JSON + paket audio tanpa merombak kode gameplay atau skema database.
 3. **Zero Hardcoded Text:** Dilarang keras menulis string UI, instruksi, atau dialog langsung di skrip C# gameplay.
 
@@ -29,13 +29,13 @@ Dukungan bilingual **bukan fitur terjemahan tambahan belakangan**, melainkan tul
 
 ## 2. Pemilihan Bahasa & Tiga Mode Pembelajaran
 
-Orang tua memilih pengaturan awal saat *onboarding* serta dapat mengubahnya kapan saja di **Parent Dashboard** (atau lewat mekanisme cepat di layar anak yang **dilindungi Parent Gate**):
+Orang tua menggunakan default **`Indonesia-First + Belajar Inggris`** (`ui_locale = 'id-ID'`, `language_mode = 'BILINGUAL'`) saat *onboarding* serta dapat mengubahnya kapan saja di **Parent Dashboard** (atau lewat mekanisme cepat di layar anak yang **dilindungi Parent Gate**):
 
 | Mode | Kode Internal | Bahasa UI & Narasi | Perilaku Pembelajaran & Transisi |
 | :--- | :--- | :--- | :--- |
-| **Mode A — Indonesian** | `ID_ONLY` | `id-ID` penuh | Instruksi, narasi, dan progres kurikulum Bahasa Indonesia. |
-| **Mode B — English** | `EN_ONLY` | `en-US` penuh | Instruksi, narasi, dan objektif pembelajaran English sesuai usia. |
-| **Mode C — Bilingual** | `BILINGUAL` | UI mengikuti `ui_locale` pilihan (`id-ID` / `en-US`), konten menyajikan perbandingan terstruktur | Anak mendengar **pengucapan `id-ID` dan `en-US` terpisah** (mis. *"Apel"* lalu jeda terstruktur *"Apple"*), serta mencocokkan kata dengan gambar atau suara. **Dilarang mencampur dua bahasa secara acak dalam satu instruksi.** |
+| **Mode A — Indonesia Utama + Belajar Inggris *(Default)*** | `BILINGUAL` *(UI `id-ID`)* | UI & instruksi pengantar `id-ID`; pengenalan kosakata/fonik/frasa `en-US` terstruktur | Anak Indonesia belajar nyaman dalam Bahasa Indonesia sambil mengenal & melafalkan **Bahasa Inggris (`en-US`)** secara bertahap lewat **audio native terpisah** (mis. *"Apel"* -> jeda -> *"Apple"*). **Dilarang mencampur dua bahasa secara acak dalam satu instruksi.** |
+| **Mode B — Indonesian Only** | `ID_ONLY` | `id-ID` penuh | Instruksi, narasi, dan progres penuh kurikulum Bahasa Indonesia. |
+| **Mode C — Full English** | `EN_ONLY` | `en-US` penuh | Instruksi, narasi, dan objektif pembelajaran English penuh sesuai usia. |
 
 ---
 
@@ -85,11 +85,12 @@ Localization/
 
 ---
 
-## 4. Kontrak Sistem Audio, Subtitle & Offline Reliability
+## 4. Kontrak Sistem Audio, Subtitle, Dynamic Naming & Offline Reliability
 
 1. **Dua Voice Profile Terpisah:** Sistem menolak pengisian satu berkas audio yang sama untuk `id-ID` dan `en-US`; setiap bahasa memiliki validator pengisi suara terpisah.
 2. **Triad Instruksi Wajib:** Setiap instruksi penting wajib memicu **Audio** + **Subtitle tersinkron** + **Demonstrasi Visual** secara bersamaan agar dapat dipahami anak usia 2–4 tahun yang belum bisa membaca.
 3. **100% Offline setelah Unduh:** Paket audio dan JSON yang terpasang bersama dunia di-cache lokal; permainan tetap berjalan lancar dalam mode pesawat.
+4. **2 Profil VO Universal Offline & Placeholder Nama Kustom Dinamis:** Berkas audio VO (`id-ID` dan `en-US`) bersifat **universal dalam 2 profil utama** (`VOICE_HERO_BOY` untuk `CHAR_MC_BOY_01`/`02` dan `VOICE_HERO_GIRL` untuk `CHAR_MC_GIRL_01`/`02`) — tidak pernah me-hardcode nama karakter dan **dilarang** memakai *live online TTS* agar 100% offline serta hemat ukuran Android. Di UI, profil, dialog teks, dan subtitle, sistem menyuntikkan placeholder `{active_char_name}` serta `{char_mc_boy_01_name}`..`{char_mc_girl_02_name}` dengan rantai fallback: nama kustom valid (1–16 karakter) -> saran opsional jika dipilih (*Daru/Danis/Kinasih/Shafia*) -> fallback universal lokal (`"Sahabat"` pada `id-ID`, `"Friend"` pada `en-US`).
 
 ---
 

@@ -99,12 +99,21 @@ CREATE TABLE parent_account (
 CREATE TABLE child_profiles (
   child_id TEXT PRIMARY KEY,           -- UUID lokal tanpa PII sensitif
   nickname TEXT NOT NULL,              -- Maks 16 karakter (bukan nama lengkap resmi)
-  avatar_key TEXT NOT NULL,            -- 'MC_BOY_TBD' | 'MC_GIRL_TBD' (nama final Phase 2)
+  avatar_key TEXT NOT NULL,            -- 'CHAR_MC_BOY_01' | 'CHAR_MC_BOY_02' | 'CHAR_MC_GIRL_01' | 'CHAR_MC_GIRL_02'
   age_tier TEXT NOT NULL,              -- 'TIER_A' | 'TIER_B' | 'TIER_C'
-  language_mode TEXT NOT NULL DEFAULT 'BILINGUAL', -- 'ID_ONLY' | 'EN_ONLY' | 'BILINGUAL'
-  ui_locale TEXT NOT NULL DEFAULT 'id-ID',         -- 'id-ID' | 'en-US'
+  language_mode TEXT NOT NULL DEFAULT 'BILINGUAL', -- 'ID_ONLY' | 'EN_ONLY' | 'BILINGUAL' (Default: ID+Belajar EN)
+  ui_locale TEXT NOT NULL DEFAULT 'id-ID',         -- 'id-ID' (default) | 'en-US'
   daily_limit_minutes INTEGER DEFAULT 30,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+
+CREATE TABLE child_character_names (
+  child_id TEXT NOT NULL,
+  character_id TEXT NOT NULL CHECK (character_id IN ('CHAR_MC_BOY_01','CHAR_MC_BOY_02','CHAR_MC_GIRL_01','CHAR_MC_GIRL_02')),
+  display_name TEXT NOT NULL DEFAULT '',           -- 0..16 char tervalidasi; kosong = fallback rantai
+  used_suggestion INTEGER NOT NULL DEFAULT 0,      -- 1 jika orang tua memilih saran (Daru/Danis/Kinasih/Shafia)
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (child_id, character_id)
 );
 
 CREATE TABLE skill_mastery (
@@ -153,16 +162,16 @@ CREATE TABLE app_settings (
 
 ## 6. Sinkronisasi Opsional Supabase (Phase 4+, Di Balik Parent Gate)
 
-- **Minimisasi PII:** Hanya mengunggah `parent_id` (Supabase Auth UUID orang tua), `child_id` pseudonim, avatar, progres `skill_mastery`, dan `collectibles`. **Dilarang** mengunggah tanggal lahir lengkap, lokasi, foto, atau rekaman suara anak.
+- **Minimisasi PII:** Hanya mengunggah `parent_id` (Supabase Auth UUID orang tua), `child_id` pseudonim, `avatar_key` (`CHAR_MC_BOY_01`..`CHAR_MC_GIRL_02`), konfigurasi nama karakter kustom (`child_character_names` — maksimal 16 karakter dengan imbauan *nickname* non-PII di balik Parent Gate), progres `skill_mastery`, dan `collectibles`. **Dilarang** mengunggah tanggal lahir lengkap, nama lengkap asli, lokasi, foto, atau rekaman suara anak.
 - **Row-Level Security (RLS):** Setiap tabel PostgreSQL wajib mengaktifkan kebijakan `auth.uid() = parent_id` secara ketat.
-- **Resolusi Konflik:** Menggunakan strategi deterministik *per-entitas*: untuk `skill_mastery`, pilih skor `max(local, remote)` dengan penggabungan *timestamp* terbaru agar progres anak tidak pernah hilang akibat bermain offline di dua perangkat.
+- **Resolusi Konflik:** Menggunakan strategi deterministik *per-entitas*: untuk `skill_mastery`, pilih skor `max(local, remote)` dengan penggabungan *timestamp* terbaru agar progres anak tidak pernah hilang akibat bermain offline di dua perangkat; untuk `child_character_names`, gunakan *Last-Write-Wins* berdasarkan `updated_at` UTC tanpa pernah mengubah `character_id`.
 
 ---
 
 ## 7. Pipeline Aset, Audio, Lokalisasi & Target Performa
 
 - **Pipeline 3D (Blender -> Unity):** Pemodelan & UV di Blender (skala 1 unit = 1 meter, Y-Up saat ekspor FBX/GLB, transform ter-*apply*), tekstur *atlas* ramah mobile, baking AO/lightmap dapat dieksekusi di **Colab Ultra**, lalu impor ke Unity dengan kompresi **ASTC 6x6 / 8x8** untuk Android.
-- **Pipeline Audio & Lokalisasi Terpusat:** Master WAV 48 kHz 16-bit diproses batch lewat `FFmpeg 9.0.2` (normalisasi `-16 LUFS`, konversi `.ogg`/`.mp3`). Seluruh teks, audio, dan subtitle dikelola di `Localization/{id-ID,en-US}/{UI,Instructions,Stories,LearningContent}.json` (**dilarang hardcode di C#**) dengan **suara native terpisah** (`id-ID` vs `en-US`) — lihat [07_BILINGUAL_LANGUAGE_ARCHITECTURE.md](./07_BILINGUAL_LANGUAGE_ARCHITECTURE.md) & [11_AUDIO_AND_VOICE_DIRECTION.md](./11_AUDIO_AND_VOICE_DIRECTION.md).
+- **Pipeline Audio & Lokalisasi Terpusat:** Master WAV 48 kHz 16-bit diproses batch lewat `FFmpeg 9.0.2` (normalisasi `-16 LUFS`, konversi `.ogg`/`.mp3`). Seluruh teks, audio, dan subtitle dikelola di `Localization/{id-ID,en-US}/{UI,Instructions,Stories,LearningContent}.json` (**dilarang hardcode di C#**) dengan **suara native terpisah** (`id-ID` vs `en-US`) — lihat [07_BILINGUAL_LANGUAGE_ARCHITECTURE.md](./07_BILINGUAL_LANGUAGE_ARCHITECTURE.md) & [11_AUDIO_AND_VOICE_DIRECTION.md](./11_AUDIO_AND_VOICE_DIRECTION.md). **2 Profil VO Universal Offline & Dynamic Name Binding:** `CHAR_MC_BOY_01`/`02` memakai profil suara `VOICE_HERO_BOY`, sedangkan `CHAR_MC_GIRL_01`/`02` memakai `VOICE_HERO_GIRL`; audio tidak menyebut nama karakter secara hardcoded dan tidak memanggil live online TTS, sementara teks UI/subtitle menyuntikkan `{active_char_name}` dan `{char_mc_boy_01_name}`..`{char_mc_girl_02_name}` via `CharacterDisplayNameResolver` (saran opsional *Daru/Danis/Kinasih/Shafia* -> `"Sahabat"`/`"Friend"`).
 - **Budget Performa Android Target (Mid-Range, RAM 4 GB, 1080p):**
   - Target FPS: **>= 30 FPS stabil** (60 FPS pada scene hub ringan); *frame time* <= 33 ms.
   - Alokasi Memori Runtime: **<= 900 MB total PSS** agar aman dari *Out-Of-Memory kill* pada perangkat RAM 3–4 GB.

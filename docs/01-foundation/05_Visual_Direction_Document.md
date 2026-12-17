@@ -52,11 +52,11 @@
 
 ## 4. Arahan Desain Karakter Utama Anak Manusia & Supporting Characters
 
-Sesuai **Master Project Initialization (Bagian 6–7)**, tokoh utama EIRANIA **wajib berupa 2 karakter anak manusia** (*JANGAN menggunakan hewan, makhluk fantasi, monster, alien, atau manusia dewasa bertubuh kecil sebagai tokoh utama*):
-- **2 Karakter Utama yang Dapat Dipilih (`MC_BOY_TBD` Anak Laki-Laki & `MC_GIRL_TBD` Anak Perempuan):**
-  - **Usia visual:** 4–6 tahun dengan proporsi ramah balita (**kepala sedikit lebih besar, tubuh mungil, tangan & kaki pendek, wajah ramah, mata ekspresif, gerakan natural**).
-  - **Gaya & Pakaian:** *Modern adventure outfit*, aksesori *playful*, tampak nyaman, siluet khas yang mudah dikenali bahkan dari bayangannya, serta identitas warna berbeda (tanpa mengasosiasikan warna/pelajaran dengan stereotip gender — kemampuan belajar 100% setara di seluruh 6 dunia).
-  - **Status Penamaan & Desain:** Nama dan konsep visual final menunggu laporan `EIRANIA_CHARACTER_NAMING_RESEARCH.md`, `EIRANIA_CHARACTER_CONCEPTS.md`, dan persetujuan pengguna di Phase 2.
+Sesuai arah produk Indonesia-First dan **Master Project Initialization (Bagian 6–7)**, tokoh utama EIRANIA **wajib berupa anak manusia Indonesia** (*JANGAN menggunakan hewan, makhluk fantasi, monster, alien, atau manusia dewasa bertubuh kecil sebagai tokoh utama*):
+- **4 Karakter Utama Anak Indonesia yang Dapat Dipilih (`CHAR_MC_BOY_01` `IB1`, `CHAR_MC_BOY_02` `IB3`, `CHAR_MC_GIRL_01` `IG1`, `CHAR_MC_GIRL_02` `IG3`):**
+  - **Usia visual:** 4–6 tahun kulit sawo matang hangat dengan proporsi ramah balita (**kepala sedikit lebih besar, tubuh mungil, tangan & kaki pendek, wajah ramah, mata ekspresif**, tinggi seragam `1.00 m` / `1:2.8` & *shared base rig*).
+  - **Gaya & Pakaian:** *Modern Nusantara adventure outfit* dengan siluet khas yang terpisah jelas: `IB1` (*aviator goggles*, rompi biru langit `#5AAAE3` tenun, jogger zaitun `#7A8948`), `IB3` (peci navy `#1F2D4D` berpin bintang, koko hijau meadow `#52B788`, jogger khaki), `IG1` (**non-hijab kuncir kuda satu** pita kuning `#F5C752`, jaket koral-berry `#E87878`, celana teal `#2F989B`), dan `IG3` (**berhijab instan *bergo* kuning-mustard** `#F5C752` rapi bebas *clipping*, tunik teal `#2F989B`, jogger krem). Kemampuan belajar 100% setara di seluruh 6 dunia.
+  - **Status Penamaan & Desain:** Mengacu ke [Character System V2 Indonesia](../02-design-system/EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md) (`DRAFT`); **nama karakter tidak dikunci permanen** (*Daru, Danis, Kinasih, Shafia* hanyalah saran opsional; *Narelo/Talina* diarsipkan sebagai V1). Model 3D final menunggu persetujuan eksplisit pengguna sebelum Phase 3.
 - **Supporting Characters (Karakter Pendamping Dunia):** Hewan lucu, makhluk fantasi, dan NPC orisinal hanya hadir sebagai **pendamping** untuk membantu menjelaskan materi, memberi petunjuk, bagian cerita, dan reaksi emosional di masing-masing dunia (desain & nama orisinal disusun di Phase 2).
 
 *(Seluruh karakter utama wajib memiliki minimal 10 state animasi: `Idle`, `Walking`, `Running`, `Jumping`, `Talking`, `Happy`, `Sad`, `Surprised`, `Celebrating`, `Interaction`, dengan prinsip **squash-and-stretch lembut**, lip-sync `id-ID`/`en-US`, serta partikel ringan tanpa kilatan strobo agresif).*
@@ -75,7 +75,7 @@ Sesuai **Master Project Initialization (Bagian 6–7)**, tokoh utama EIRANIA **w
 
 | Aset / Parameter | Batas Target per Elemen / Scene | Catatan Optimasi Mobile |
 | :--- | :--- | :--- |
-| **Karakter Utama Anak (`MC_BOY_TBD`, `MC_GIRL_TBD`)** | **6.000 – 10.000 triangles** (`LOD0`); **1–2 material** | Rig 35–45 bone; **LOD system** (`LOD0` 100%, `LOD1` ~50%, `LOD2` ~25%); wajah memakai *blendshapes* ringan atau *UV swap*. |
+| **4 Karakter Anak Indonesia (`CHAR_MC_BOY_01`..`CHAR_MC_GIRL_02`)** | **6.000 – 10.000 triangles** (`LOD0`); **1–2 material** | *Shared rig* 35–45 bone; **LOD system** (`LOD0` 100%, `LOD1` ~50%, `LOD2` ~25%); hijab *bergo* disatukan rapi ke mesh kepala/bahu untuk cegah *clipping*; wajah memakai *blendshapes* / *UV swap*. |
 | **Prop & Tanaman Diorama** | **150 – 1.200 triangles**; *texture atlas* bersama | Gabungkan warna dasar lewat *gradient palette atlas* (512x512) untuk menekan jumlah material dan *draw call*. |
 | **Total Scene Aktif** | **<= 60.000 – 90.000 triangles**; **<= 65 draw calls** | Aktifkan *SRP Batcher*, *static batching* untuk lingkungan, dan *GPU instancing* untuk rumput/bunga. |
 | **Tekstur & Kompresi** | Karakter `1024x1024` (maks); UI/Env `512–1024 px` | Format Android **ASTC 6x6** (diffuse) / **ASTC 8x8** (gradient/atlas); nonaktifkan *Read/Write Enabled* kecuali dibutuhkan. |
@@ -95,5 +95,5 @@ Sesuai **Master Project Initialization (Bagian 6–7)**, tokoh utama EIRANIA **w
 
 ## 8. Asumsi Terbuka untuk Gate 1
 
-1. Nilai hex pada Bagian 3 merupakan titik awal indikatif dan akan dikunci resmi menjadi token pada *Color System* & *Character Bible* di Phase 2.
-2. Penggunaan *blendshapes* wajah vs *texture swap* pada **2 karakter utama anak manusia (`MC_BOY_TBD` & `MC_GIRL_TBD`)** akan diputuskan saat prototyping rig di Phase 2/3 untuk menyeimbangkan ekspresivitas wajah, lip-sync bilingual, dan performa Android.
+1. Nilai hex pada Bagian 3 merupakan titik awal indikatif dan difinalisasi menjadi token 3-lapis pada [Color System](../02-design-system/COLOR_SYSTEM.md) & `eirania_color_tokens.json` di Phase 2.6.
+2. Penggunaan *blendshapes* wajah vs *texture swap* pada **4 karakter anak Indonesia (`CHAR_MC_BOY_01`..`CHAR_MC_GIRL_02`)** dirancang memakai rig bersama (*shared skeleton*) guna mendukung ekspresi universal dan lip-sync `id-ID`/`en-US` lewat **2 profil VO universal offline**.
