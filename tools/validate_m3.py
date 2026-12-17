@@ -51,16 +51,20 @@ def check_contracts():
 
 
 def check_blender_and_colab():
-    for fn in ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py"):
+    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py")
+    for fn in scripts:
         p = ROOT / "tools" / "blender" / fn
         assert p.exists(), f"Missing {p}"
         py_compile.compile(str(p), doraise=True)
+    repo_val = ROOT / "tools" / "validate_repo_assets.py"
+    if repo_val.exists():
+        py_compile.compile(str(repo_val), doraise=True)
 
     cfg = json.loads((ROOT / "colab" / "configs" / "p3_m3_asset_audit_params.json").read_text(encoding="utf-8"))
     assert len(cfg["turntable"]["angles_deg"]) == 8
     nb = json.loads((ROOT / "colab" / "notebooks" / "p3_m3_turntable_and_polycount_audit.ipynb").read_text(encoding="utf-8"))
     assert nb["nbformat"] == 4 and len(nb["cells"]) >= 5
-    return {"blender_scripts": 3, "colab_cells": len(nb["cells"]), "turntable_angles": 8}
+    return {"blender_scripts": len(scripts), "colab_cells": len(nb["cells"]), "turntable_angles": 8}
 
 
 def check_assets_and_constraints():
@@ -72,12 +76,21 @@ def check_assets_and_constraints():
     ac = ROOT / "unity-project" / "Assets" / "_Eirania" / "Art" / "Shared" / "AC_Eirania_SharedCharacter.controller"
     ac_exists = ac.exists()
 
-    models = []
+    char_models = []
+    exp_prop_models = []
+    other_models = []
     for r, ds, fs in os.walk(ROOT):
         ds[:] = [d for d in ds if d not in (".venv", ".git", "Library", "Temp", "Obj", "Logs", "UserSettings")]
         for f in fs:
             if f.lower().endswith((".blend", ".fbx", ".glb", ".gltf")):
-                models.append(os.path.join(r, f))
+                full = os.path.join(r, f)
+                rel = os.path.relpath(full, ROOT).replace("\\", "/")
+                if rel.startswith(("art-source/environments/w01_test/", "unity-project/Assets/_Eirania/Art/Environments/W01_Test/")):
+                    exp_prop_models.append(rel)
+                elif rel.startswith(("art-source/characters/", "art-source/supporting/", "unity-project/Assets/_Eirania/Art/Characters/", "unity-project/Assets/_Eirania/Art/Supporting/")):
+                    char_models.append(rel)
+                else:
+                    other_models.append(rel)
 
     banned = ["ya" + "29.", "MODEL_" + "PLACEHOLDER", "eiran" + "tsaqifreza", "alpian" + "rezha", "support-" + "yhs-warp-sky"]
     docs = [
@@ -86,9 +99,16 @@ def check_assets_and_constraints():
         "docs/03-architecture/SUP_W01_CONCEPT_COMPARISON.md",
         "docs/03-architecture/PHASE_3_M3_ASSET_CHECKLIST.md",
     ]
-    qa = ROOT / "docs/04-audit-logs/PHASE_3_M3_TRACK_A_QA_REPORT.md"
-    if qa.exists():
-        docs.append("docs/04-audit-logs/PHASE_3_M3_TRACK_A_QA_REPORT.md")
+    for opt in (
+        "docs/04-audit-logs/PHASE_3_M3_TRACK_A_QA_REPORT.md",
+        "RUST_BLENDER_MCP_INTEGRATION.md",
+        "PHASE_3_RUST_BLENDER_MCP_INTEGRATION_REPORT.md",
+        "PHASE_3_MAGICAL_TREE_ASSET_QA.md",
+        "PHASE_3_AI_3D_PRODUCTION_ARCHITECTURE.md",
+        "PHASE_3_MCP_PRECOMMIT_AUDIT.md",
+    ):
+        if (ROOT / opt).exists():
+            docs.append(opt)
 
     leaks = 0
     for d in docs:
@@ -108,9 +128,17 @@ def check_assets_and_constraints():
     )
     p2_changed = [x for x in gd.stdout.splitlines() if x.strip()]
     assert not p2_changed, f"Phase 2 modified: {p2_changed}"
-    assert len(models) == 0, f"Unexpected 3D model files: {models}"
+    assert len(char_models) == 0, f"Unexpected character/supporting 3D model files (D1/D4 HOLD): {char_models}"
+    assert len(other_models) == 0, f"Unexpected 3D model files outside W01_Test: {other_models}"
     assert leaks == 0, f"Detected leaks: {leaks}"
-    return {"final_3d_models": len(models), "leaks": leaks, "docs_checked": len(docs), "animator_controller": ac_exists, "phase2_changed": 0}
+    return {
+        "final_char_3d_models": len(char_models),
+        "exp_prop_3d_models": len(exp_prop_models),
+        "leaks": leaks,
+        "docs_checked": len(docs),
+        "animator_controller": ac_exists,
+        "phase2_changed": 0,
+    }
 
 
 def main():
@@ -119,7 +147,7 @@ def main():
     ac = check_assets_and_constraints()
     print(f"[PASS] M3 Contracts: {c['core_bones']} core bones, {c['blendshapes']} blendshapes, {c['anim_states']} anim states, {c['vo_clips']} VO clips (boy={c['boy']}/girl={c['girl']}, 0 hardcoded names)")
     print(f"[PASS] Blender scripts ({bc['blender_scripts']} compiled) & Colab audit notebook ({bc['colab_cells']} cells, {bc['turntable_angles']} angles)")
-    print(f"[PASS] M3 Constraints: FINAL_3D_MODELS={ac['final_3d_models']}, LEAKS={ac['leaks']}, DOCS={ac['docs_checked']}, AC_EXISTS={ac['animator_controller']}, PHASE2_CHANGED={ac['phase2_changed']}")
+    print(f"[PASS] M3 Constraints: CHAR_3D_MODELS={ac['final_char_3d_models']}, EXP_PROP_MODELS={ac['exp_prop_3d_models']}, LEAKS={ac['leaks']}, DOCS={ac['docs_checked']}, AC_EXISTS={ac['animator_controller']}, PHASE2_CHANGED={ac['phase2_changed']}")
     return 0
 
 

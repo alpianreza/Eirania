@@ -12,6 +12,10 @@ namespace Eirania.Editor
         public bool IsDummyMode;
         public bool Passed;
         public int TriangleCount;
+        public int Lod1TriangleCount;
+        public int Lod2TriangleCount;
+        public bool HasLodGroup;
+        public int LodLevelCount;
         public int MaterialCount;
         public int BoneCount;
         public int BlendShapeCount;
@@ -250,7 +254,121 @@ namespace Eirania.Editor
             return rep;
         }
 
-        private static float ToFloat(object o) { return (o is double) ? (float)(double)o : 0f; }
-        private static int ToInt(object o) { return (o is double) ? (int)Math.Round((double)o) : 0; }
+        /// <summary>
+        /// Validates static environment props and hero landmarks against ENVIRONMENT_BIBLE.md budgets
+        /// (no skeleton/blendshapes required; enforces height band, pivot at y=0, polycount, materials, importer flags).
+        /// </summary>
+        public static AssetValidationReport ValidatePropAsset(
+            string assetPath,
+            int maxTris = 4000,
+            int maxMaterials = 2,
+            float minHeightMeters = 0.5f,
+            float maxHeightMeters = 5.0f,
+            bool requireLods = false)
+        {
+            AssetValidationReport rep = new AssetValidationReport { AssetPath = assetPath, IsDummyMode = false };
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                rep.Errors.Add("Failed to load GameObject at " + assetPath);
+                rep.Passed = false;
+                return rep;
+            }
+
+            ModelImporter imp = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+            if (imp != null)
+            {
+                if (imp.animationType != ModelImporterAnimationType.None) rep.Errors.Add("Environment prop AnimationType must be None, got " + imp.animationType);
+                if (imp.isReadable) rep.Errors.Add("Read/Write Enabled must be OFF");
+                if (imp.importCameras || imp.importLights) rep.Errors.Add("importCameras and importLights must be OFF");
+            }
+
+            GameObject inst = UnityEngine.Object.Instantiate(prefab);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+            try
+            {
+                LODGroup lg = inst.GetComponentInChildren<LODGroup>(true);
+                rep.HasLodGroup = (lg != null);
+                rep.LodLevelCount = lg != null ? lg.lodCount : 0;
+
+                HashSet<Material> mats = new HashSet<Material>();
+                Bounds combined = new Bounds();
+                bool hasBounds = false;
+                MeshFilter[] mfs = inst.GetComponentsInChildren<MeshFilter>(true);
+                for (int i = 0; i < mfs.Length; i++)
+                {
+                    Mesh m = mfs[i].sharedMesh;
+                    if (m == null) continue;
+                    string mn = mfs[i].name;
+                    int tri = m.triangles.Length / 3;
+                    if (mn.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rep.Lod1TriangleCount += tri;
+                        if (m.uv == null || m.uv.Length == 0) rep.Warnings.Add("LOD1 missing UV0: " + mn);
+                        continue;
+                    }
+                    if (mn.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rep.Lod2TriangleCount += tri;
+                        if (m.uv == null || m.uv.Length == 0) rep.Warnings.Add("LOD2 missing UV0: " + mn);
+                        continue;
+                    }
+                    rep.TriangleCount += tri;
+                    MeshRenderer mr = mfs[i].GetComponent<MeshRenderer>();
+                    if (mr != null)
+                    {
+                        Material[] sm = mr.sharedMaterials;
+                        if (sm != null) for (int k = 0; k < sm.Length; k++) if (sm[k] != null) mats.Add(sm[k]);
+                        if (!hasBounds) { combined = mr.bounds; hasBounds = true; } else combined.Encapsulate(mr.bounds);
+                    }
+                    if (m.uv == null || m.uv.Length == 0) rep.Warnings.Add("Mesh missing UV0: " + mn);
+                }
+                rep.MaterialCount = mats.Count;
+                rep.BoundsHeightMeters = hasBounds ? combined.size.y : 0f;
+                rep.PivotOffset = hasBounds ? new Vector3(combined.center.x, combined.min.y, combined.center.z) : Vector3.zero;
+
+                if (rep.TriangleCount <= 0 || rep.TriangleCount > maxTris)
+                {
+                    rep.Errors.Add(string.Format("Prop LOD0 triangle count {0} out of range [1..{1}]", rep.TriangleCount, maxTris));
+                }
+                if (rep.MaterialCount <= 0 || rep.MaterialCount > maxMaterials)
+                {
+                    rep.Errors.Add(string.Format("Prop material count {0} out of range [1..{1}]", rep.MaterialCount, maxMaterials));
+                }
+                if (rep.BoundsHeightMeters < minHeightMeters || rep.BoundsHeightMeters > maxHeightMeters)
+                {
+                    rep.Errors.Add(string.Format("Prop height {0:0.000}m outside [{1:0.00}..{2:0.00}]m", rep.BoundsHeightMeters, minHeightMeters, maxHeightMeters));
+                }
+                if (Mathf.Abs(rep.PivotOffset.y) > 0.05f)
+                {
+                    rep.Errors.Add(string.Format("Prop pivot Y offset {0:0.000}m exceeds +/- 0.05m", rep.PivotOffset.y));
+                }
+                if (requireLods)
+                {
+                    if (!rep.HasLodGroup || rep.LodLevelCount < 3)
+                    {
+                        rep.Errors.Add(string.Format("Expected LODGroup with >= 3 levels, got has={0} count={1}", rep.HasLodGroup, rep.LodLevelCount));
+                    }
+                    if (rep.Lod1TriangleCount <= 0 || rep.Lod1TriangleCount >= rep.TriangleCount)
+                    {
+                        rep.Errors.Add(string.Format("LOD1 tris {0} must be in (0, LOD0={1})", rep.Lod1TriangleCount, rep.TriangleCount));
+                    }
+                    if (rep.Lod2TriangleCount <= 0 || rep.Lod2TriangleCount >= rep.Lod1TriangleCount)
+                    {
+                        rep.Errors.Add(string.Format("LOD2 tris {0} must be in (0, LOD1={1})", rep.Lod2TriangleCount, rep.Lod1TriangleCount));
+                    }
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+
+            rep.Passed = (rep.Errors.Count == 0);
+            return rep;
+        }
+
     }
 }

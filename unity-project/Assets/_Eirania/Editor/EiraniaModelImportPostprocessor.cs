@@ -17,6 +17,7 @@ namespace Eirania.Editor
             string norm = path.Replace('\\', '/');
             return norm.StartsWith("Assets/_Eirania/Art/Characters/", StringComparison.OrdinalIgnoreCase) ||
                    norm.StartsWith("Assets/_Eirania/Art/Supporting/", StringComparison.OrdinalIgnoreCase) ||
+                   norm.StartsWith("Assets/_Eirania/Art/Environments/", StringComparison.OrdinalIgnoreCase) ||
                    norm.StartsWith("Assets/_Eirania/Art/_PipelineTest/", StringComparison.OrdinalIgnoreCase) ||
                    norm.StartsWith("Assets/_Eirania/Art/Shared/", StringComparison.OrdinalIgnoreCase);
         }
@@ -29,6 +30,7 @@ namespace Eirania.Editor
 
             string norm = assetPath.Replace('\\', '/');
             bool isAnimClip = System.IO.Path.GetFileName(norm).StartsWith("ANIM_", StringComparison.OrdinalIgnoreCase);
+            bool isEnvironmentProp = norm.StartsWith("Assets/_Eirania/Art/Environments/", StringComparison.OrdinalIgnoreCase);
 
             importer.globalScale = 1.0f;
             importer.useFileUnits = true;
@@ -46,9 +48,9 @@ namespace Eirania.Editor
             importer.optimizeMeshVertices = true;
             importer.importTangents = ModelImporterTangents.None;
 
-            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.animationType = isEnvironmentProp ? ModelImporterAnimationType.None : ModelImporterAnimationType.Generic;
             importer.skinWeights = ModelImporterSkinWeights.Standard; // 4 bones/vertex max
-            importer.importAnimation = isAnimClip || norm.Contains("_PipelineTest");
+            importer.importAnimation = !isEnvironmentProp && (isAnimClip || norm.Contains("_PipelineTest"));
             if (importer.importAnimation)
             {
                 importer.resampleCurves = true;

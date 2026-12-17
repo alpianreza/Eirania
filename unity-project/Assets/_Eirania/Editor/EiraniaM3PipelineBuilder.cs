@@ -5,7 +5,10 @@ using Eirania.App;
 using Eirania.Localization;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Eirania.Editor
 {
@@ -17,6 +20,9 @@ namespace Eirania.Editor
     {
         public const string SharedControllerPath = "Assets/_Eirania/Art/Shared/AC_Eirania_SharedCharacter.controller";
         public const string DummyFbxAssetPath = "Assets/_Eirania/Art/_PipelineTest/SK_DUMMY_RIG_TEST.fbx";
+        public const string MagicalTreeFbxAssetPath = "Assets/_Eirania/Art/Environments/W01_Test/PROP_W01_MAGICAL_TREE_TEST.fbx";
+        public const string MagicalTreeTexDir = "Assets/_Eirania/Art/Environments/W01_Test/Textures";
+        public const string MagicalTreeMatDir = "Assets/_Eirania/Art/Environments/W01_Test/Materials";
 
         [MenuItem("EIRANIA/Build M3 Shared Animator Controller")]
         public static void BuildSharedAnimatorController()
@@ -128,6 +134,219 @@ namespace Eirania.Editor
             else
             {
                 Debug.LogWarning("[EIRANIA-M3-DUMMY] No dummy FBX staged at " + DummyFbxAssetPath);
+            }
+        }
+
+        /// <summary>
+        /// Creates/updates the 2 URP Lit materials for PROP_W01_MAGICAL_TREE_TEST v3 and remaps
+        /// the FBX external objects so Unity uses the 512x512 baked albedo &amp; AO textures.
+        /// </summary>
+        public static void SetupMagicalTreeMaterials()
+        {
+            string albPath = MagicalTreeTexDir + "/T_PROP_W01_Tree_Albedo.png";
+            string aoPath = MagicalTreeTexDir + "/T_PROP_W01_Tree_AO.png";
+            if (!File.Exists(Path.Combine(Application.dataPath, "..", albPath)))
+            {
+                return;
+            }
+            AssetDatabase.ImportAsset(albPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            if (File.Exists(Path.Combine(Application.dataPath, "..", aoPath)))
+            {
+                AssetDatabase.ImportAsset(aoPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                TextureImporter aoImp = AssetImporter.GetAtPath(aoPath) as TextureImporter;
+                if (aoImp != null && aoImp.sRGBTexture)
+                {
+                    aoImp.sRGBTexture = false;
+                    aoImp.maxTextureSize = 512;
+                    aoImp.SaveAndReimport();
+                }
+            }
+            TextureImporter albImp = AssetImporter.GetAtPath(albPath) as TextureImporter;
+            if (albImp != null && (!albImp.sRGBTexture || albImp.maxTextureSize != 512))
+            {
+                albImp.sRGBTexture = true;
+                albImp.maxTextureSize = 512;
+                albImp.SaveAndReimport();
+            }
+
+            Texture2D texAlb = AssetDatabase.LoadAssetAtPath<Texture2D>(albPath);
+            Texture2D texAo = AssetDatabase.LoadAssetAtPath<Texture2D>(aoPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null)
+            {
+                throw new InvalidOperationException("Shader 'Universal Render Pipeline/Lit' not found.");
+            }
+
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", MagicalTreeMatDir));
+            string matAtlasPath = MagicalTreeMatDir + "/M_W01_Tree_Atlas.mat";
+            string matGlowPath = MagicalTreeMatDir + "/M_W01_Tree_Glow.mat";
+
+            Material mAtlas = AssetDatabase.LoadAssetAtPath<Material>(matAtlasPath);
+            if (mAtlas == null)
+            {
+                mAtlas = new Material(urpLit);
+                AssetDatabase.CreateAsset(mAtlas, matAtlasPath);
+            }
+            else mAtlas.shader = urpLit;
+            mAtlas.SetColor("_BaseColor", Color.white);
+            if (texAlb != null) mAtlas.SetTexture("_BaseMap", texAlb);
+            if (texAo != null)
+            {
+                mAtlas.SetTexture("_OcclusionMap", texAo);
+                // Tinted AO is already baked into Albedo at 0.55; keep indirect URP occlusion gentle (0.30)
+                mAtlas.SetFloat("_OcclusionStrength", 0.30f);
+            }
+            mAtlas.SetFloat("_Metallic", 0.0f);
+            mAtlas.SetFloat("_Smoothness", 0.28f);
+            EditorUtility.SetDirty(mAtlas);
+
+            Material mGlow = AssetDatabase.LoadAssetAtPath<Material>(matGlowPath);
+            if (mGlow == null)
+            {
+                mGlow = new Material(urpLit);
+                AssetDatabase.CreateAsset(mGlow, matGlowPath);
+            }
+            else mGlow.shader = urpLit;
+            Color gold = new Color(1.0f, 0.718f, 0.012f, 1.0f);
+            mGlow.SetColor("_BaseColor", gold);
+            mGlow.SetFloat("_Metallic", 0.0f);
+            mGlow.SetFloat("_Smoothness", 0.72f);
+            mGlow.EnableKeyword("_EMISSION");
+            mGlow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            mGlow.SetColor("_EmissionColor", gold * 1.8f);
+            EditorUtility.SetDirty(mGlow);
+
+            ModelImporter imp = AssetImporter.GetAtPath(MagicalTreeFbxAssetPath) as ModelImporter;
+            if (imp != null)
+            {
+                imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_W01_Tree_Atlas"), mAtlas);
+                imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_W01_Tree_Glow"), mGlow);
+                imp.SaveAndReimport();
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Batchmode entry point: imports, wires materials, and validates the experimental W01 Magical Tree prop FBX
+        /// against ENVIRONMENT_BIBLE.md budgets (&lt;= 4000 tris LOD0, &lt;= 2 materials, LOD0/LOD1/LOD2, height 3.20-4.80m, pivot y=0).
+        /// </summary>
+        public static void ValidateMagicalTreeProp()
+        {
+            string fullPath = Path.Combine(Application.dataPath, "..", MagicalTreeFbxAssetPath);
+            if (!File.Exists(fullPath))
+            {
+                throw new FileNotFoundException("Missing Magical Tree FBX at " + fullPath);
+            }
+            AssetDatabase.ImportAsset(MagicalTreeFbxAssetPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            SetupMagicalTreeMaterials();
+            AssetValidationReport rep = EiraniaAssetValidator.ValidatePropAsset(MagicalTreeFbxAssetPath, 4000, 2, 3.20f, 4.80f, true);
+            ModelImporter imp = AssetImporter.GetAtPath(MagicalTreeFbxAssetPath) as ModelImporter;
+            string animType = imp != null ? imp.animationType.ToString() : "null";
+            bool readable = imp != null && imp.isReadable;
+            if (!rep.Passed)
+            {
+                throw new InvalidOperationException("Magical Tree FBX validation FAILED: " + string.Join(" | ", rep.Errors.ToArray()));
+            }
+            string warnStr = rep.Warnings.Count > 0 ? string.Join("; ", rep.Warnings.ToArray()) : "none";
+            Debug.Log(string.Format(
+                "[EIRANIA-M3-PROP] PASS path={0} lod0={1} lod1={2} lod2={3} lodGroup={4}({5}) mats={6} height={7:0.000}m pivot=({8:0.000},{9:0.000},{10:0.000}) animType={11} readable={12} warnings={13}",
+                rep.AssetPath, rep.TriangleCount, rep.Lod1TriangleCount, rep.Lod2TriangleCount,
+                rep.HasLodGroup, rep.LodLevelCount, rep.MaterialCount, rep.BoundsHeightMeters,
+                rep.PivotOffset.x, rep.PivotOffset.y, rep.PivotOffset.z, animType, readable, warnStr));
+        }
+
+        /// <summary>
+        /// Renders an offscreen 640x640 Unity URP preview of PROP_W01_MAGICAL_TREE_TEST in a temporary
+        /// unsaved scene (requires a graphics device; invoke without -nographics, e.g. -force-d3d11).
+        /// </summary>
+        public static void CaptureMagicalTreePreview()
+        {
+            ValidateMagicalTreeProp();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MagicalTreeFbxAssetPath);
+            Scene temp = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneManager.SetActiveScene(temp);
+            RenderTexture rt = null;
+            Texture2D tex = null;
+            bool prevSrpBatching = GraphicsSettings.useScriptableRenderPipelineBatching;
+            try
+            {
+                // Workaround for legacy host GPU drivers (e.g. NVIDIA GT 610 Fermi 388.13) that lack
+                // reliable D3D11.1 constant-buffer offsetting during offscreen preview; restored in finally.
+                GraphicsSettings.useScriptableRenderPipelineBatching = false;
+                GameObject inst = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                MeshRenderer[] mrs = inst.GetComponentsInChildren<MeshRenderer>(true);
+                for (int r = 0; r < mrs.Length; r++)
+                {
+                    if (!mrs[r].name.EndsWith("_LOD0", StringComparison.OrdinalIgnoreCase) && mrs.Length > 1) continue;
+                    Material[] sm = mrs[r].sharedMaterials;
+                    for (int i = 0; i < sm.Length; i++)
+                    {
+                        if (sm[i] == null) continue;
+                        Color bc = sm[i].HasProperty("_BaseColor") ? sm[i].GetColor("_BaseColor") : sm[i].color;
+                        Texture bm = sm[i].HasProperty("_BaseMap") ? sm[i].GetTexture("_BaseMap") : null;
+                        Debug.Log(string.Format("[EIRANIA-M3-PROP-MAT] slot={0} name={1} shader={2} baseColor=({3:0.000},{4:0.000},{5:0.000}) baseMap={6}",
+                            i, sm[i].name, sm[i].shader != null ? sm[i].shader.name : "null", bc.r, bc.g, bc.b, bm != null ? bm.name : "none"));
+                    }
+                    break;
+                }
+                GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                ground.transform.position = Vector3.zero;
+                ground.transform.localScale = new Vector3(4f, 1f, 4f);
+                Renderer gr = ground.GetComponent<Renderer>();
+                if (gr != null)
+                {
+                    // Use URP/Unlit for preview floor so M_W01_Tree_Atlas is the sole non-emissive URP/Lit draw
+                    // (avoids GT 610 Fermi 388.13 CBuffer sharing artifact on legacy host GPU).
+                    Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+                    Material gm = new Material(unlit != null ? unlit : gr.sharedMaterial.shader);
+                    gm.SetColor("_BaseColor", new Color(0.91f, 0.87f, 0.78f, 1f));
+                    gr.sharedMaterial = gm;
+                }
+
+                GameObject lightGo = new GameObject("KeyLight");
+                Light light = lightGo.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 1.15f;
+                light.color = new Color(1.0f, 0.97f, 0.90f, 1f);
+                lightGo.transform.rotation = Quaternion.Euler(40f, -34f, 0f);
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.76f, 0.86f, 0.88f, 1f);
+                RenderSettings.ambientEquatorColor = new Color(0.72f, 0.74f, 0.68f, 1f);
+                RenderSettings.ambientGroundColor = new Color(0.54f, 0.48f, 0.40f, 1f);
+
+                GameObject camGo = new GameObject("PreviewCam");
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.86f, 0.93f, 0.96f, 1f);
+                cam.fieldOfView = 38f;
+                cam.nearClipPlane = 0.1f;
+                cam.farClipPlane = 60f;
+                camGo.transform.position = new Vector3(3.1f, 2.35f, -5.2f);
+                camGo.transform.LookAt(new Vector3(0f, 1.75f, 0f));
+
+                rt = new RenderTexture(640, 640, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                cam.Render();
+
+                RenderTexture prevActive = RenderTexture.active;
+                RenderTexture.active = rt;
+                tex = new Texture2D(640, 640, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 640, 640), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prevActive;
+
+                string outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "art-source", "environments", "w01_test", "prop_w01_tree_unity_preview.png"));
+                Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+                byte[] png = tex.EncodeToPNG();
+                File.WriteAllBytes(outPath, png);
+                Debug.Log(string.Format("[EIRANIA-M3-PROP-PREVIEW] PASS out={0} bytes={1} gpu={2}", outPath, png.Length, SystemInfo.graphicsDeviceName));
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+            finally
+            {
+                GraphicsSettings.useScriptableRenderPipelineBatching = prevSrpBatching;
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
             }
         }
 

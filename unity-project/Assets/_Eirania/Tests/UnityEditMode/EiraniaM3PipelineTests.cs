@@ -63,8 +63,31 @@ namespace Eirania.Tests.UnityEditMode
         {
             Assert.IsTrue(EiraniaModelImportPostprocessor.IsManagedArtPath("Assets/_Eirania/Art/Characters/CHAR_MC_BOY_01/SK_BOY.fbx"));
             Assert.IsTrue(EiraniaModelImportPostprocessor.IsManagedArtPath("Assets/_Eirania/Art/Supporting/SUP_W01/SK_SUP.fbx"));
+            Assert.IsTrue(EiraniaModelImportPostprocessor.IsManagedArtPath("Assets/_Eirania/Art/Environments/W01_Test/PROP_W01_MAGICAL_TREE_TEST.fbx"));
             Assert.IsTrue(EiraniaModelImportPostprocessor.IsManagedArtPath("Assets/_Eirania/Art/_PipelineTest/SK_DUMMY_RIG_TEST.fbx"));
             Assert.IsFalse(EiraniaModelImportPostprocessor.IsManagedArtPath("Assets/Settings/Mobile_RPAsset.asset"));
+        }
+
+        [Test]
+        public void M3_MagicalTreeProp_ValidatesWhenPresent()
+        {
+            string fullPath = Path.Combine(Application.dataPath, "..", EiraniaM3PipelineBuilder.MagicalTreeFbxAssetPath);
+            if (!File.Exists(fullPath))
+            {
+                Assert.Pass("Experimental tree prop not staged; skipped.");
+            }
+            AssetValidationReport rep = EiraniaAssetValidator.ValidatePropAsset(
+                EiraniaM3PipelineBuilder.MagicalTreeFbxAssetPath, 4000, 2, 3.20f, 4.80f, true);
+            Assert.IsTrue(rep.Passed, string.Join(" | ", rep.Errors.ToArray()));
+            Assert.LessOrEqual(rep.TriangleCount, 4000);
+            Assert.LessOrEqual(rep.MaterialCount, 2);
+            Assert.IsTrue(rep.HasLodGroup, "Expected Unity LODGroup auto-created from _LOD0/_LOD1/_LOD2");
+            Assert.GreaterOrEqual(rep.LodLevelCount, 3);
+            Assert.Greater(rep.Lod1TriangleCount, 0);
+            Assert.Less(rep.Lod1TriangleCount, rep.TriangleCount);
+            Assert.Greater(rep.Lod2TriangleCount, 0);
+            Assert.Less(rep.Lod2TriangleCount, rep.Lod1TriangleCount);
+            Assert.AreEqual(0f, rep.PivotOffset.y, 0.05f);
         }
 
         [Test]
