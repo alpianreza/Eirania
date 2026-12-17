@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "locale": "en-US",
+    "version": "1.0.0",
+    "vo_profiles": ["VOICE_HERO_BOY", "VOICE_HERO_GIRL"]
+  },
+  "w01.welcome": "Hello {active_char_name}! Let's find the magical letters in Letter Forest!",
+  "w01.prompt.upper_lower": "Tap the matching letter {letter}!",
+  "w01.prompt.phonics_sound": "Listen to the sound and pick letter {letter}!",
+  "w01.prompt.letter_object": "Find the {anchor_word} picture for letter {letter}!",
+  "w01.bilingual_bridge": "In English, we say {english_word}!",
+  "feedback.wrong_1": "Almost! Let's listen closely and try again.",
+  "feedback.hint_1": "Look at the gentle golden glow right here!",
+  "feedback.hint_2": "{active_char_name} is showing the way—tap the glowing card!",
+  "feedback.correct": "Great job! You found it with {active_char_name}!",
+  "feedback.celebrate_ae": "Wonderful! You explored letters A through E!",
+  "session.time_limit_rest": "The sun is setting, time to rest for today!"
+}

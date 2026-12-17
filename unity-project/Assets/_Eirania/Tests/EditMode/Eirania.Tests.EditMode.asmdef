@@ -1,0 +1,21 @@
+{
+  "name": "Eirania.Tests.EditMode",
+  "rootNamespace": "Eirania.Tests.EditMode",
+  "references": [
+    "Eirania.Core",
+    "Eirania.Learning",
+    "Eirania.Storage",
+    "Eirania.Worlds.W01"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "locale": "id-ID",
+    "version": "1.0.0",
+    "vo_profiles": ["VOICE_HERO_BOY", "VOICE_HERO_GIRL"]
+  },
+  "w01.welcome": "Halo {active_char_name}! Yuk temukan huruf-huruf ajaib di Hutan Huruf!",
+  "w01.prompt.upper_lower": "Ketuk pasangan huruf {letter}!",
+  "w01.prompt.phonics_sound": "Dengar bunyinya, lalu pilih huruf {letter}!",
+  "w01.prompt.letter_object": "Cari gambar {anchor_word} untuk huruf {letter}!",
+  "w01.bilingual_bridge": "Dalam Bahasa Inggris: {english_word}!",
+  "feedback.wrong_1": "Hampir tepat! Coba dengarkan suaranya lagi ya.",
+  "feedback.hint_1": "Lihat cahaya kuning lembut ini, hurufnya ada di sini!",
+  "feedback.hint_2": "Ayo {active_char_name} tunjukkan, sentuh kartu yang bersinar ini!",
+  "feedback.correct": "Hebat! Kamu menemukannya bersama {active_char_name}!",
+  "feedback.celebrate_ae": "Luar biasa! Kamu sudah menjelajahi huruf A sampai E!",
+  "session.time_limit_rest": "Matahari mulai turun, waktunya istirahat dulu ya!"
+}

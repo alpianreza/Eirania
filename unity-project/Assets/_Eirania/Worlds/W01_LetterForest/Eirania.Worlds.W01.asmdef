@@ -1,0 +1,18 @@
+{
+  "name": "Eirania.Worlds.W01",
+  "rootNamespace": "Eirania.Worlds.W01",
+  "references": [
+    "Eirania.Core",
+    "Eirania.Learning",
+    "Eirania.Storage"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

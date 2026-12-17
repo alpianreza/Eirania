@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "locale": "en-US",
+    "world_id": "W01_LETTER_FOREST",
+    "version": "1.0.0"
+  },
+  "intro_scenes": [
+    {
+      "scene_id": "W01_INTRO_01",
+      "speaker": "{active_char_name}",
+      "text": "Look! The glowing lanterns in Letter Forest are lighting up!",
+      "vo_clip_boy": "en-US/boy/w01_intro_01.ogg",
+      "vo_clip_girl": "en-US/girl/w01_intro_01.ogg"
+    },
+    {
+      "scene_id": "W01_INTRO_02",
+      "speaker": "{active_char_name}",
+      "text": "Let's awaken the five magical root letters from A to E!",
+      "vo_clip_boy": "en-US/boy/w01_intro_02.ogg",
+      "vo_clip_girl": "en-US/girl/w01_intro_02.ogg"
+    },
+    {
+      "scene_id": "W01_INTRO_03",
+      "speaker": "{active_char_name}",
+      "text": "Let's explore each word and sound step by step together!",
+      "vo_clip_boy": "en-US/boy/w01_intro_03.ogg",
+      "vo_clip_girl": "en-US/girl/w01_intro_03.ogg"
+    }
+  ]
+}

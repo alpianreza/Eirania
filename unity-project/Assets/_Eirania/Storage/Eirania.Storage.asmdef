@@ -1,0 +1,17 @@
+{
+  "name": "Eirania.Storage",
+  "rootNamespace": "Eirania.Storage",
+  "references": [
+    "Eirania.Core",
+    "Eirania.Learning"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

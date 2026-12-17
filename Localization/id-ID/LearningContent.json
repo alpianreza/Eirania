@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "locale": "id-ID",
+    "world_id": "W01_LETTER_FOREST",
+    "version": "1.0.0",
+    "note": "Audio VO universal offline dalam 2 profil (boy/girl) tanpa hardcode nama karakter."
+  },
+  "skills": [
+    {
+      "skill_id": "LF.ALPHA.A",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "A",
+      "lowercase": "a",
+      "phonetic_sound": "/a/",
+      "anchor_object_id": "OBJ_APPLE",
+      "anchor_word": "Apel",
+      "bilingual_concept": { "id_word": "Apel", "en_word": "Apple", "en_audio_key": "en-US/vocab_apple.ogg" },
+      "distractors": ["B", "E"],
+      "audio": {
+        "boy_letter": "id-ID/boy/lf_alpha_a.ogg",
+        "girl_letter": "id-ID/girl/lf_alpha_a.ogg",
+        "boy_word": "id-ID/boy/vocab_apel.ogg",
+        "girl_word": "id-ID/girl/vocab_apel.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.B",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "B",
+      "lowercase": "b",
+      "phonetic_sound": "/bə/",
+      "anchor_object_id": "OBJ_BALL",
+      "anchor_word": "Bola",
+      "bilingual_concept": { "id_word": "Bola", "en_word": "Ball", "en_audio_key": "en-US/vocab_ball.ogg" },
+      "distractors": ["D", "A"],
+      "audio": {
+        "boy_letter": "id-ID/boy/lf_alpha_b.ogg",
+        "girl_letter": "id-ID/girl/lf_alpha_b.ogg",
+        "boy_word": "id-ID/boy/vocab_bola.ogg",
+        "girl_word": "id-ID/girl/vocab_bola.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.C",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_B",
+      "uppercase": "C",
+      "lowercase": "c",
+      "phonetic_sound": "/tʃə/",
+      "anchor_object_id": "OBJ_CUP",
+      "anchor_word": "Cangkir",
+      "bilingual_concept": { "id_word": "Cangkir", "en_word": "Cup", "en_audio_key": "en-US/vocab_cup.ogg" },
+      "distractors": ["A", "D"],
+      "audio": {
+        "boy_letter": "id-ID/boy/lf_alpha_c.ogg",
+        "girl_letter": "id-ID/girl/lf_alpha_c.ogg",
+        "boy_word": "id-ID/boy/vocab_cangkir.ogg",
+        "girl_word": "id-ID/girl/vocab_cangkir.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.D",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_B",
+      "uppercase": "D",
+      "lowercase": "d",
+      "phonetic_sound": "/də/",
+      "anchor_object_id": "OBJ_LEAF",
+      "anchor_word": "Daun",
+      "bilingual_concept": { "id_word": "Daun", "en_word": "Leaf", "en_audio_key": "en-US/vocab_leaf.ogg" },
+      "distractors": ["B", "C"],
+      "audio": {
+        "boy_letter": "id-ID/boy/lf_alpha_d.ogg",
+        "girl_letter": "id-ID/girl/lf_alpha_d.ogg",
+        "boy_word": "id-ID/boy/vocab_daun.ogg",
+        "girl_word": "id-ID/girl/vocab_daun.ogg"
+      }
+    },
+    {
+      "skill_id": "LF.ALPHA.E",
+      "world_id": "W01_LETTER_FOREST",
+      "min_tier": "TIER_A",
+      "uppercase": "E",
+      "lowercase": "e",
+      "phonetic_sound": "/ɛ/",
+      "anchor_object_id": "OBJ_BUCKET",
+      "anchor_word": "Ember",
+      "bilingual_concept": { "id_word": "Ember", "en_word": "Bucket", "en_audio_key": "en-US/vocab_bucket.ogg" },
+      "distractors": ["A", "C"],
+      "audio": {
+        "boy_letter": "id-ID/boy/lf_alpha_e.ogg",
+        "girl_letter": "id-ID/girl/lf_alpha_e.ogg",
+        "boy_word": "id-ID/boy/vocab_ember.ogg",
+        "girl_word": "id-ID/girl/vocab_ember.ogg"
+      }
+    }
+  ]
+}

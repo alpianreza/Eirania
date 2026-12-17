@@ -1,0 +1,25 @@
+{
+  "job_id": "eirania_p3_m1_w01_prep",
+  "phase": "PHASE_3_VERTICAL_SLICE",
+  "world_id": "W01_LETTER_FOREST",
+  "skills_scope": ["LF.ALPHA.A", "LF.ALPHA.B", "LF.ALPHA.C", "LF.ALPHA.D", "LF.ALPHA.E"],
+  "characters": ["CHAR_MC_BOY_01", "CHAR_MC_BOY_02", "CHAR_MC_GIRL_01", "CHAR_MC_GIRL_02"],
+  "audio_standard": {
+    "sample_rate_hz": 48000,
+    "channels": 1,
+    "vo_lufs_target": -16.0,
+    "bgm_lufs_target": -26.0,
+    "true_peak_db": -1.0,
+    "runtime_codec": "ogg",
+    "voice_profiles": ["VOICE_HERO_BOY", "VOICE_HERO_GIRL"],
+    "locales": ["id-ID", "en-US"]
+  },
+  "asset_budget_limits": {
+    "character_max_tris_lod0": 10000,
+    "character_max_materials": 2,
+    "scene_max_tris": 90000,
+    "scene_max_draw_calls": 65,
+    "texture_compression": "ASTC_6x6"
+  },
+  "drive_workspace": "/content/drive/MyDrive/Eirania_Studio"
+}
