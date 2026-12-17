@@ -1,0 +1,24 @@
+{
+  "pipeline_id": "EIR-P3-M3-ASSET-AUDIT",
+  "blender_version_target": "4.5.10",
+  "contract_path": "unity-project/Assets/_Eirania/Resources/Contracts/shared_rig_contract.json",
+  "animation_contract_path": "unity-project/Assets/_Eirania/Resources/Contracts/animation_states_contract.json",
+  "turntable": {
+    "angles_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+    "resolution_px": [512, 512],
+    "engine": "CYCLES",
+    "samples": 32,
+    "camera_distance_m": 2.4,
+    "camera_target_z_m": 0.50,
+    "background_hex": "#FFF9EF"
+  },
+  "extreme_poses_deg": [
+    { "name": "head_yaw_left", "bone": "Head", "euler_deg": [0, 0, 55] },
+    { "name": "head_yaw_right", "bone": "Head", "euler_deg": [0, 0, -55] },
+    { "name": "head_pitch_up", "bone": "Head", "euler_deg": [-30, 0, 0] },
+    { "name": "arms_raise", "bone": "UpperArm_L", "euler_deg": [0, 0, 140] }
+  ],
+  "characters": ["CHAR_MC_BOY_01", "CHAR_MC_BOY_02", "CHAR_MC_GIRL_01", "CHAR_MC_GIRL_02"],
+  "supporting": ["SUP_W01"],
+  "output_drive_folder": "/content/drive/MyDrive/EIRANIA/m3_asset_audit/"
+}

@@ -20,7 +20,11 @@ namespace Eirania.App
     {
         private AppContext _ctx;
         private GameObject _avatarInstance;
+        private ICharacterAvatarView _avatarView;
+        private LipSyncDriver _avatarLipSync;
         private bool _roundStarted;
+
+        public ICharacterAvatarView ActiveAvatarView { get { return _avatarView; } }
         private bool _isAdvancing;
         private bool _isCelebration;
         private readonly List<string> _unlockedThisRound = new List<string>();
@@ -64,6 +68,11 @@ namespace Eirania.App
             _ctx = AppContext.EnsureInitialized();
             _ctx.Flow.EnterWorld("W01_LETTER_FOREST");
             _ctx.OnStateChanged += HandleContextChanged;
+            if (_ctx.VoiceOver != null)
+            {
+                _ctx.VoiceOver.OnVoiceStarted += HandleVoiceStarted;
+                _ctx.VoiceOver.OnVoiceEnded += HandleVoiceEnded;
+            }
 
             BuildGreyboxClearing3D();
             BuildUi();
@@ -72,7 +81,15 @@ namespace Eirania.App
 
         private void OnDestroy()
         {
-            if (_ctx != null) _ctx.OnStateChanged -= HandleContextChanged;
+            if (_ctx != null)
+            {
+                _ctx.OnStateChanged -= HandleContextChanged;
+                if (_ctx.VoiceOver != null)
+                {
+                    _ctx.VoiceOver.OnVoiceStarted -= HandleVoiceStarted;
+                    _ctx.VoiceOver.OnVoiceEnded -= HandleVoiceEnded;
+                }
+            }
         }
 
         private void BuildGreyboxClearing3D()
@@ -142,7 +159,22 @@ namespace Eirania.App
         private void RebuildAvatar()
         {
             if (_avatarInstance != null) Destroy(_avatarInstance);
-            _avatarInstance = GreyboxAvatarFactory.Create(_ctx.GetActiveProfile().ActiveAvatarKey, null, new Vector3(-2.4f, 0f, 0.3f));
+            _avatarView = GreyboxAvatarFactory.CreateView(_ctx.GetActiveProfile().ActiveAvatarKey, null, new Vector3(-2.4f, 0f, 0.3f));
+            Component comp = _avatarView as Component;
+            _avatarInstance = comp != null ? comp.gameObject : null;
+            _avatarLipSync = comp != null ? comp.GetComponent<LipSyncDriver>() : null;
+        }
+
+        private void HandleVoiceStarted(string clipKey, float durationSec)
+        {
+            if (_avatarView != null) _avatarView.SetTalking(true);
+            if (_avatarLipSync != null) _avatarLipSync.BeginSpeech(clipKey, durationSec);
+        }
+
+        private void HandleVoiceEnded()
+        {
+            if (_avatarView != null) _avatarView.SetTalking(false);
+            if (_avatarLipSync != null) _avatarLipSync.EndSpeech();
         }
 
         private static void StripCollider(GameObject go)
@@ -462,12 +494,18 @@ namespace Eirania.App
                     _unlockedThisRound.Add(res.UnlockedCollectibleId);
                 }
                 if (_ctx.Audio != null) _ctx.Audio.PlaySuccess();
+                if (_avatarView != null) _avatarView.PlayHappy();
                 _isAdvancing = true;
                 StartCoroutine(AdvanceAfterDelay(res.SessionCompleted));
             }
             else
             {
                 if (_ctx.Audio != null) _ctx.Audio.PlayGentleRetry();
+                if (_avatarView != null)
+                {
+                    if (res.ActiveHintLevel > 0) _avatarView.PlayInteraction(res.ActiveHintLevel);
+                    else _avatarView.PlaySadSoft();
+                }
                 if (res.ActiveHintLevel > 0)
                 {
                     Dictionary<string, string> hTok = new Dictionary<string, string>();
@@ -508,6 +546,7 @@ namespace Eirania.App
             {
                 _ctx.Flow.CompleteMiniGameToCelebration();
             }
+            if (_avatarView != null) _avatarView.PlayCelebrating();
             _clearingPanel.SetActive(false);
             _miniGamePanel.SetActive(false);
             _celebrationPanel.SetActive(true);

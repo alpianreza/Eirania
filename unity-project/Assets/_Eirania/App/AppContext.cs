@@ -33,6 +33,7 @@ namespace Eirania.App
         public GameFlowStateMachine Flow { get; private set; }
         public LetterForestMiniGameController LetterForest { get; private set; }
         public AudioVoStub Audio { get; private set; }
+        public IVoiceOverService VoiceOver { get { return Audio; } }
 
         public string ActiveChildId { get; private set; }
         public string ReturnSceneName { get; set; }

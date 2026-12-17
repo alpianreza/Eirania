@@ -65,7 +65,9 @@ namespace Eirania.App
                 GreyboxAvatarFactory.ApplyColor(pad, EiraniaTheme.MeadowGreen);
             }
             string cid = _ctx.GetActiveProfile().ActiveAvatarKey;
-            _avatarPreview = GreyboxAvatarFactory.Create(cid, stage.transform, Vector3.zero);
+            ICharacterAvatarView view = GreyboxAvatarFactory.CreateView(cid, stage.transform, Vector3.zero);
+            Component viewComp = view as Component;
+            _avatarPreview = viewComp != null ? viewComp.gameObject : null;
         }
 
         private void BuildUi()

@@ -3,6 +3,7 @@
   "rootNamespace": "Eirania.Editor",
   "references": [
     "Eirania.Core",
+    "Eirania.Localization",
     "Eirania.App",
     "Eirania.UI"
   ],

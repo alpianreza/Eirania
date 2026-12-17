@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Lightweight viseme metadata contract shared between id-ID and en-US offline VO clips (M4) and LipSyncDriver (M3).",
+  "sample_rate_fps": 30,
+  "value_range": [0.0, 1.0],
+  "unity_blendshape_scale": 100.0,
+  "channels": [
+    { "index": 0, "blendshape": "jawOpen", "phonemes_id": ["a", "aa"], "phonemes_en": ["ae", "aa", "ah", "aw"] },
+    { "index": 1, "blendshape": "mouthEE", "phonemes_id": ["i", "e", "eh"], "phonemes_en": ["iy", "ih", "eh", "ey"] },
+    { "index": 2, "blendshape": "mouthO", "phonemes_id": ["o", "au"], "phonemes_en": ["ow", "ao", "oy"] },
+    { "index": 3, "blendshape": "mouthFunnel", "phonemes_id": ["u", "w"], "phonemes_en": ["uw", "uh", "w", "r", "sh"] },
+    { "index": 4, "blendshape": "mouthClosedMBP", "phonemes_id": ["m", "b", "p"], "phonemes_en": ["m", "b", "p"] },
+    { "index": 5, "blendshape": "mouthFV", "phonemes_id": ["f", "v"], "phonemes_en": ["f", "v"] }
+  ],
+  "fallback_mode": {
+    "strategy": "amplitude_envelope",
+    "rms_window_samples": 256,
+    "gain": 4.5,
+    "smoothing": 14.0,
+    "primary_channel": "jawOpen",
+    "secondary_channel": "mouthSmile",
+    "secondary_ratio": 0.25
+  },
+  "sample_payload": {
+    "clip_key": "id-ID/girl/lf_alpha_a.ogg",
+    "locale": "id-ID",
+    "fps": 30,
+    "duration_sec": 0.40,
+    "frames": [
+      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      [0.35, 0.0, 0.0, 0.0, 0.0, 0.0],
+      [0.85, 0.0, 0.05, 0.0, 0.0, 0.0],
+      [0.75, 0.0, 0.05, 0.0, 0.0, 0.0],
+      [0.30, 0.0, 0.0, 0.0, 0.0, 0.0],
+      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    ]
+  }
+}

@@ -21,6 +21,7 @@ namespace Eirania.App
         private readonly Dictionary<string, Text> _cardNames = new Dictionary<string, Text>();
         private readonly Dictionary<string, Text> _cardMeta = new Dictionary<string, Text>();
         private readonly Dictionary<string, Text> _cardBadge = new Dictionary<string, Text>();
+        private readonly Dictionary<string, ICharacterAvatarView> _avatarViews = new Dictionary<string, ICharacterAvatarView>();
         private string _selectedId;
 
         private void Start()
@@ -55,7 +56,8 @@ namespace Eirania.App
             float startX = -spacing * 1.5f;
             for (int i = 0; i < all.Count; i++)
             {
-                GreyboxAvatarFactory.Create(all[i].CharacterId, lineup.transform, new Vector3(startX + i * spacing, 0.25f, 0f));
+                string cid = all[i].CharacterId;
+                _avatarViews[cid] = GreyboxAvatarFactory.CreateView(cid, lineup.transform, new Vector3(startX + i * spacing, 0.25f, 0f));
             }
         }
 
@@ -154,6 +156,8 @@ namespace Eirania.App
         {
             if (!CharacterRoster.IsValidCharacterId(characterId)) return;
             _selectedId = characterId;
+            ICharacterAvatarView view;
+            if (_avatarViews.TryGetValue(characterId, out view) && view != null) view.PlayJump();
             RefreshView();
         }
 

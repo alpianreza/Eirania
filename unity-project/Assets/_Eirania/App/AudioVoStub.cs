@@ -1,21 +1,26 @@
 using System;
+using Eirania.Core;
 using UnityEngine;
 
 namespace Eirania.App
 {
     /// <summary>
-    /// Offline audio placeholder for M2 greybox: logs canonical universal VO clip keys
-    /// (without hardcoded character names or live online TTS) and plays gentle procedural chimes.
+    /// Offline audio placeholder for M2/M3: implements IVoiceOverService, logs canonical universal VO
+    /// clip keys (without hardcoded character names or live online TTS), emits OnVoiceStarted/Ended
+    /// events for LipSyncDriver &amp; CharacterAnimatorDriver, and plays gentle procedural chimes.
     /// </summary>
-    public sealed class AudioVoStub : MonoBehaviour
+    public sealed class AudioVoStub : MonoBehaviour, IVoiceOverService
     {
         private AudioSource _source;
         private AudioClip _chimePrompt;
         private AudioClip _chimeSuccess;
         private AudioClip _chimeGentle;
+        private float _voiceEndTime = -1f;
 
         public string LastPlayedClipKey { get; private set; }
         public string LastSecondaryClipKey { get; private set; }
+        public event Action<string, float> OnVoiceStarted;
+        public event Action OnVoiceEnded;
 
         private void Awake()
         {
@@ -41,10 +46,23 @@ namespace Eirania.App
             LastSecondaryClipKey = secondaryEnglishClipKey ?? string.Empty;
             Debug.Log("[EIRANIA-VO-STUB] Primary=" + LastPlayedClipKey + (string.IsNullOrEmpty(LastSecondaryClipKey) ? "" : " | Bridge=" + LastSecondaryClipKey));
             PlayClip(_chimePrompt);
+
+            const float estimatedSec = 0.65f;
+            _voiceEndTime = Time.unscaledTime + estimatedSec;
+            if (OnVoiceStarted != null) OnVoiceStarted(LastPlayedClipKey, estimatedSec);
         }
 
         public void PlaySuccess() { PlayClip(_chimeSuccess); }
         public void PlayGentleRetry() { PlayClip(_chimeGentle); }
+
+        private void Update()
+        {
+            if (_voiceEndTime > 0f && Time.unscaledTime >= _voiceEndTime)
+            {
+                _voiceEndTime = -1f;
+                if (OnVoiceEnded != null) OnVoiceEnded();
+            }
+        }
 
         private void PlayClip(AudioClip clip)
         {

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "controller_path": "Assets/_Eirania/Art/Shared/AC_Eirania_SharedCharacter.controller",
+  "fps": 30,
+  "parameters": [
+    { "name": "Speed", "type": "Float" },
+    { "name": "IsTalking", "type": "Bool" },
+    { "name": "IsListening", "type": "Bool" },
+    { "name": "IsResting", "type": "Bool" },
+    { "name": "HintLevel", "type": "Int" },
+    { "name": "TriggerJump", "type": "Trigger" },
+    { "name": "TriggerHappy", "type": "Trigger" },
+    { "name": "TriggerSad", "type": "Trigger" },
+    { "name": "TriggerSurprised", "type": "Trigger" },
+    { "name": "TriggerCelebrate", "type": "Trigger" },
+    { "name": "TriggerInteract", "type": "Trigger" }
+  ],
+  "states": [
+    { "name": "Idle", "duration_sec": 3.0, "loop": true, "blend_in_sec": 0.20, "is_default": true },
+    { "name": "Walking", "duration_sec": 0.8, "loop": true, "blend_in_sec": 0.15, "is_default": false },
+    { "name": "Running", "duration_sec": 0.55, "loop": true, "blend_in_sec": 0.12, "is_default": false },
+    { "name": "Jumping", "duration_sec": 0.75, "loop": false, "blend_in_sec": 0.08, "is_default": false },
+    { "name": "Talking", "duration_sec": 2.0, "loop": true, "blend_in_sec": 0.15, "is_default": false },
+    { "name": "Happy", "duration_sec": 1.2, "loop": false, "blend_in_sec": 0.10, "is_default": false },
+    { "name": "Sad", "duration_sec": 0.8, "loop": false, "blend_in_sec": 0.15, "is_default": false },
+    { "name": "Surprised", "duration_sec": 0.9, "loop": false, "blend_in_sec": 0.08, "is_default": false },
+    { "name": "Celebrating", "duration_sec": 1.8, "loop": false, "blend_in_sec": 0.12, "is_default": false },
+    { "name": "Interaction", "duration_sec": 1.1, "loop": false, "blend_in_sec": 0.12, "is_default": false },
+    { "name": "Sleepy_Rest", "duration_sec": 2.6, "loop": true, "blend_in_sec": 0.30, "is_default": false }
+  ]
+}

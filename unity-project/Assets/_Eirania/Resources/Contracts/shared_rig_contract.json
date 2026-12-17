@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0.0",
+  "contract_id": "EIR_SHARED_RIG_V2_INDONESIA",
+  "description": "Shared base rig and asset budget contract for all 4 V2 Indonesian child protagonists (IB1, IB3, IG1, IG3). Preserves each character's unique silhouette, clothing, hijab, ponytail, and accessories without forcing visual uniformity.",
+  "units": "meters",
+  "forward_axis_unity": "+Z",
+  "up_axis_unity": "+Y",
+  "unity_animation_type": "Generic",
+  "dimensions": {
+    "target_height_m": 1.00,
+    "height_tolerance_m": 0.02,
+    "head_to_body_ratio": 2.8,
+    "shoulder_height_m": 0.65,
+    "hips_height_m": 0.40,
+    "pivot_position": [0.0, 0.0, 0.0],
+    "pivot_tolerance_m": 0.01
+  },
+  "geometry_budget": {
+    "lod0_min_tris": 6000,
+    "lod0_max_tris": 10000,
+    "lod0_dummy_min_tris": 12,
+    "lod1_ratio": 0.50,
+    "lod2_ratio": 0.25,
+    "max_materials": 2,
+    "max_bones_per_vertex_lod0": 4,
+    "max_bones_per_vertex_lod1_2": 2,
+    "texture_max_size": 1024,
+    "texture_android_compression": "ASTC_6x6",
+    "uv_min_padding_px": 8,
+    "require_uv_in_01_bounds": true,
+    "require_manifold": true,
+    "require_outward_normals": true
+  },
+  "bone_budget": {
+    "min_total_bones": 35,
+    "max_total_bones": 45,
+    "core_deform_bones": [
+      { "name": "Root", "parent": null, "head": [0.0, 0.0, 0.0], "tail": [0.0, 0.10, 0.0] },
+      { "name": "Hips", "parent": "Root", "head": [0.0, 0.40, 0.0], "tail": [0.0, 0.47, 0.0] },
+      { "name": "Spine", "parent": "Hips", "head": [0.0, 0.47, 0.0], "tail": [0.0, 0.56, 0.0] },
+      { "name": "Chest", "parent": "Spine", "head": [0.0, 0.56, 0.0], "tail": [0.0, 0.65, 0.0] },
+      { "name": "Neck", "parent": "Chest", "head": [0.0, 0.65, 0.0], "tail": [0.0, 0.72, 0.0] },
+      { "name": "Head", "parent": "Neck", "head": [0.0, 0.72, 0.0], "tail": [0.0, 0.96, 0.0] },
+      { "name": "Eye_L", "parent": "Head", "head": [0.06, 0.82, 0.12], "tail": [0.06, 0.82, 0.17] },
+      { "name": "Eye_R", "parent": "Head", "head": [-0.06, 0.82, 0.12], "tail": [-0.06, 0.82, 0.17] },
+      { "name": "Jaw", "parent": "Head", "head": [0.0, 0.74, 0.05], "tail": [0.0, 0.72, 0.13] },
+      { "name": "Shoulder_L", "parent": "Chest", "head": [0.04, 0.63, 0.0], "tail": [0.12, 0.63, 0.0] },
+      { "name": "UpperArm_L", "parent": "Shoulder_L", "head": [0.12, 0.63, 0.0], "tail": [0.23, 0.56, 0.0] },
+      { "name": "LowerArm_L", "parent": "UpperArm_L", "head": [0.23, 0.56, 0.0], "tail": [0.33, 0.49, 0.0] },
+      { "name": "Hand_L", "parent": "LowerArm_L", "head": [0.33, 0.49, 0.0], "tail": [0.39, 0.46, 0.0] },
+      { "name": "Thumb_01_L", "parent": "Hand_L", "head": [0.35, 0.48, 0.02], "tail": [0.37, 0.47, 0.04] },
+      { "name": "Thumb_02_L", "parent": "Thumb_01_L", "head": [0.37, 0.47, 0.04], "tail": [0.39, 0.46, 0.05] },
+      { "name": "Index_01_L", "parent": "Hand_L", "head": [0.38, 0.47, 0.015], "tail": [0.41, 0.46, 0.015] },
+      { "name": "Index_02_L", "parent": "Index_01_L", "head": [0.41, 0.46, 0.015], "tail": [0.43, 0.45, 0.015] },
+      { "name": "MidRing_01_L", "parent": "Hand_L", "head": [0.38, 0.46, -0.01], "tail": [0.41, 0.45, -0.01] },
+      { "name": "MidRing_02_L", "parent": "MidRing_01_L", "head": [0.41, 0.45, -0.01], "tail": [0.43, 0.44, -0.01] },
+      { "name": "Shoulder_R", "parent": "Chest", "head": [-0.04, 0.63, 0.0], "tail": [-0.12, 0.63, 0.0] },
+      { "name": "UpperArm_R", "parent": "Shoulder_R", "head": [-0.12, 0.63, 0.0], "tail": [-0.23, 0.56, 0.0] },
+      { "name": "LowerArm_R", "parent": "UpperArm_R", "head": [-0.23, 0.56, 0.0], "tail": [-0.33, 0.49, 0.0] },
+      { "name": "Hand_R", "parent": "LowerArm_R", "head": [-0.33, 0.49, 0.0], "tail": [-0.39, 0.46, 0.0] },
+      { "name": "Thumb_01_R", "parent": "Hand_R", "head": [-0.35, 0.48, 0.02], "tail": [-0.37, 0.47, 0.04] },
+      { "name": "Thumb_02_R", "parent": "Thumb_01_R", "head": [-0.37, 0.47, 0.04], "tail": [-0.39, 0.46, 0.05] },
+      { "name": "Index_01_R", "parent": "Hand_R", "head": [-0.38, 0.47, 0.015], "tail": [-0.41, 0.46, 0.015] },
+      { "name": "Index_02_R", "parent": "Index_01_R", "head": [-0.41, 0.46, 0.015], "tail": [-0.43, 0.45, 0.015] },
+      { "name": "MidRing_01_R", "parent": "Hand_R", "head": [-0.38, 0.46, -0.01], "tail": [-0.41, 0.45, -0.01] },
+      { "name": "MidRing_02_R", "parent": "MidRing_01_R", "head": [-0.41, 0.45, -0.01], "tail": [-0.43, 0.44, -0.01] },
+      { "name": "UpperLeg_L", "parent": "Hips", "head": [0.08, 0.40, 0.0], "tail": [0.08, 0.21, 0.0] },
+      { "name": "LowerLeg_L", "parent": "UpperLeg_L", "head": [0.08, 0.21, 0.0], "tail": [0.08, 0.05, 0.0] },
+      { "name": "Foot_L", "parent": "LowerLeg_L", "head": [0.08, 0.05, 0.0], "tail": [0.08, 0.02, 0.09] },
+      { "name": "Toe_L", "parent": "Foot_L", "head": [0.08, 0.02, 0.09], "tail": [0.08, 0.02, 0.14] },
+      { "name": "UpperLeg_R", "parent": "Hips", "head": [-0.08, 0.40, 0.0], "tail": [-0.08, 0.21, 0.0] },
+      { "name": "LowerLeg_R", "parent": "UpperLeg_R", "head": [-0.08, 0.21, 0.0], "tail": [-0.08, 0.05, 0.0] },
+      { "name": "Foot_R", "parent": "LowerLeg_R", "head": [-0.08, 0.05, 0.0], "tail": [-0.08, 0.02, 0.09] },
+      { "name": "Toe_R", "parent": "Foot_R", "head": [-0.08, 0.02, 0.09], "tail": [-0.08, 0.02, 0.14] }
+    ],
+    "optional_secondary_bones": {
+      "CHAR_MC_BOY_01": [],
+      "CHAR_MC_BOY_02": [],
+      "CHAR_MC_GIRL_01": [
+        { "name": "Hair_Ponytail_01", "parent": "Head", "max_swing_deg": 25 },
+        { "name": "Hair_Ponytail_02", "parent": "Hair_Ponytail_01", "max_swing_deg": 25 }
+      ],
+      "CHAR_MC_GIRL_02": [
+        { "name": "Bergo_Drape_L", "parent": "Chest", "max_swing_deg": 15 },
+        { "name": "Bergo_Drape_R", "parent": "Chest", "max_swing_deg": 15 }
+      ]
+    },
+    "sockets": [
+      "Socket_Headwear",
+      "Socket_Hip_Compass",
+      "Socket_Satchel",
+      "Socket_Hand_R"
+    ]
+  },
+  "required_blendshapes": [
+    "eyeBlink_L",
+    "eyeBlink_R",
+    "eyeWide",
+    "eyeSquintHappy",
+    "browUp_L",
+    "browUp_R",
+    "browSadSoft",
+    "browCurious",
+    "mouthSmile",
+    "mouthSmileBig",
+    "mouthFrownSoft",
+    "mouthOpenExcited",
+    "jawOpen",
+    "mouthEE",
+    "mouthO",
+    "mouthFunnel",
+    "mouthClosedMBP",
+    "mouthFV"
+  ],
+  "characters": {
+    "CHAR_MC_BOY_01": { "code": "IB1", "suggested_name": "Daru", "voice_profile": "VOICE_HERO_BOY", "headwear": "aviator_goggles", "hijab": false },
+    "CHAR_MC_BOY_02": { "code": "IB3", "suggested_name": "Danis", "voice_profile": "VOICE_HERO_BOY", "headwear": "peci_navy", "hijab": false },
+    "CHAR_MC_GIRL_01": { "code": "IG1", "suggested_name": "Kinasih", "voice_profile": "VOICE_HERO_GIRL", "headwear": "single_ponytail_bow", "hijab": false },
+    "CHAR_MC_GIRL_02": { "code": "IG3", "suggested_name": "Shafia", "voice_profile": "VOICE_HERO_GIRL", "headwear": "instant_bergo_hijab", "hijab": true }
+  },
+  "fbx_export_preset": {
+    "version": "FBX_7_4_BINARY",
+    "global_scale": 1.0,
+    "apply_scale_options": "FBX_SCALE_UNITS",
+    "axis_forward": "-Z",
+    "axis_up": "Y",
+    "use_space_transform": true,
+    "apply_unit_scale": true,
+    "use_armature_deform_only": true,
+    "add_leaf_bones": false,
+    "mesh_smooth_type": "FACE",
+    "use_tspace": false
+  },
+  "supporting_budget_default": {
+    "min_height_m": 0.45,
+    "max_height_m": 0.55,
+    "lod0_max_tris": 3500,
+    "min_bones": 12,
+    "max_bones": 22,
+    "max_materials": 1,
+    "texture_max_size": 512
+  }
+}

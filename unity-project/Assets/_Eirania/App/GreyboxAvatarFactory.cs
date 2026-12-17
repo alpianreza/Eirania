@@ -52,7 +52,30 @@ namespace Eirania.App
                 CreatePart(PrimitiveType.Cylinder, "BergoDrape", root.transform, new Vector3(0f, 0.62f, 0f), new Vector3(0.38f, 0.12f, 0.34f), EiraniaTheme.Girl02Bergo);
             }
 
+            LipSyncDriver lip = root.AddComponent<LipSyncDriver>();
+            CharacterAnimatorDriver driver = root.AddComponent<CharacterAnimatorDriver>();
+            driver.Initialize(cid, null, null, lip);
             return root;
+        }
+
+        public static ICharacterAvatarView CreateView(string characterId, Transform parent, Vector3 localPosition)
+        {
+            string cid = CharacterRoster.IsValidCharacterId(characterId) ? characterId : CharacterRoster.Girl02;
+            GameObject prefab = Resources.Load<GameObject>("Characters/" + cid);
+            if (prefab != null)
+            {
+                GameObject inst = Object.Instantiate(prefab, parent);
+                inst.name = "Avatar_" + cid;
+                inst.transform.localPosition = localPosition;
+                LipSyncDriver lip = inst.GetComponent<LipSyncDriver>();
+                if (lip == null) lip = inst.AddComponent<LipSyncDriver>();
+                CharacterAnimatorDriver drv = inst.GetComponent<CharacterAnimatorDriver>();
+                if (drv == null) drv = inst.AddComponent<CharacterAnimatorDriver>();
+                drv.Initialize(cid, inst.GetComponentInChildren<Animator>(), inst.GetComponentInChildren<SkinnedMeshRenderer>(), lip);
+                return drv;
+            }
+            GameObject grey = Create(cid, parent, localPosition);
+            return grey.GetComponent<CharacterAnimatorDriver>();
         }
 
         private static GameObject CreatePart(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Color color)

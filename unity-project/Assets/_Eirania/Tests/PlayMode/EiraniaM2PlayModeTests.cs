@@ -232,5 +232,34 @@ namespace Eirania.Tests.PlayMode
             Assert.Greater(totalAllocMb, 0);
             Assert.Less(deltaGcMb, 128, "Loading W01_LetterForest + starting round should not spike managed heap by >=128 MB");
         }
+
+        [UnityTest]
+        public IEnumerator LetterForest_AvatarDriverAndLipSync_ReactToGameplayAndVoice()
+        {
+            SceneManager.LoadScene(EiraniaSceneNames.W01LetterForest, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+
+            LetterForestSceneController lf = Object.FindFirstObjectByType<LetterForestSceneController>();
+            Assert.IsNotNull(lf);
+            Assert.IsNotNull(lf.ActiveAvatarView, "ActiveAvatarView must be bound on W01_LetterForest");
+
+            lf.StartMiniGameRound();
+            yield return null;
+            Assert.IsTrue(lf.ActiveAvatarView.IsTalking, "Avatar enters Talking when prompt VO starts");
+            Assert.AreEqual(CharacterAnimationState.Talking, lf.ActiveAvatarView.CurrentState);
+
+            LetterChallengePrompt p = AppContext.Instance.LetterForest.GetCurrentPrompt();
+            int wrongIdx = (p.Choices[0] != p.ExpectedAnswer) ? 0 : 1;
+            lf.SubmitChoiceIndex(wrongIdx);
+            Assert.AreEqual(CharacterAnimationState.Sad, lf.ActiveAvatarView.CurrentState);
+
+            lf.SubmitChoiceIndex(wrongIdx);
+            Assert.AreEqual(CharacterAnimationState.Interaction, lf.ActiveAvatarView.CurrentState);
+
+            int okIdx = Array.IndexOf(p.Choices, p.ExpectedAnswer);
+            lf.SubmitChoiceIndex(okIdx);
+            Assert.AreEqual(CharacterAnimationState.Happy, lf.ActiveAvatarView.CurrentState);
+        }
     }
 }

@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using Eirania.Localization;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eirania.Editor
+{
+    public sealed class AssetValidationReport
+    {
+        public string AssetPath;
+        public bool IsDummyMode;
+        public bool Passed;
+        public int TriangleCount;
+        public int MaterialCount;
+        public int BoneCount;
+        public int BlendShapeCount;
+        public float BoundsHeightMeters;
+        public Vector3 PivotOffset;
+        public List<string> Errors = new List<string>();
+        public List<string> Warnings = new List<string>();
+    }
+
+    /// <summary>
+    /// Validates imported FBX/character prefabs against Resources/Contracts/shared_rig_contract.json.
+    /// Callable from Editor menu, EditMode tests, and batchmode CI.
+    /// </summary>
+    public static class EiraniaAssetValidator
+    {
+        public sealed class SharedRigSpec
+        {
+            public float TargetHeight;
+            public float HeightTolerance;
+            public float PivotTolerance;
+            public int MinTris;
+            public int MaxTris;
+            public int DummyMinTris;
+            public int MaxMaterials;
+            public int MinBones;
+            public int MaxBones;
+            public List<string> CoreBones = new List<string>();
+            public List<string> RequiredBlendShapes = new List<string>();
+        }
+
+        public static SharedRigSpec LoadContract()
+        {
+            TextAsset asset = Resources.Load<TextAsset>("Contracts/shared_rig_contract");
+            if (asset == null)
+            {
+                throw new InvalidOperationException("Missing Resources/Contracts/shared_rig_contract.json");
+            }
+            Dictionary<string, object> root = SimpleJson.Parse(asset.text) as Dictionary<string, object>;
+            Dictionary<string, object> dim = root["dimensions"] as Dictionary<string, object>;
+            Dictionary<string, object> geo = root["geometry_budget"] as Dictionary<string, object>;
+            Dictionary<string, object> bone = root["bone_budget"] as Dictionary<string, object>;
+
+            SharedRigSpec spec = new SharedRigSpec
+            {
+                TargetHeight = ToFloat(dim["target_height_m"]),
+                HeightTolerance = ToFloat(dim["height_tolerance_m"]),
+                PivotTolerance = ToFloat(dim["pivot_tolerance_m"]),
+                MinTris = ToInt(geo["lod0_min_tris"]),
+                MaxTris = ToInt(geo["lod0_max_tris"]),
+                DummyMinTris = ToInt(geo["lod0_dummy_min_tris"]),
+                MaxMaterials = ToInt(geo["max_materials"]),
+                MinBones = ToInt(bone["min_total_bones"]),
+                MaxBones = ToInt(bone["max_total_bones"])
+            };
+
+            List<object> core = bone["core_deform_bones"] as List<object>;
+            for (int i = 0; i < core.Count; i++)
+            {
+                Dictionary<string, object> b = core[i] as Dictionary<string, object>;
+                if (b != null) spec.CoreBones.Add(b["name"] as string);
+            }
+
+            List<object> shapes = root["required_blendshapes"] as List<object>;
+            for (int i = 0; i < shapes.Count; i++)
+            {
+                string s = shapes[i] as string;
+                if (!string.IsNullOrEmpty(s)) spec.RequiredBlendShapes.Add(s);
+            }
+            return spec;
+        }
+
+        [MenuItem("EIRANIA/Validate Character Assets")]
+        public static void ValidateAllInArtFolder()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Model", new string[] { "Assets/_Eirania/Art" });
+            int total = 0;
+            int failed = 0;
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                string fn = System.IO.Path.GetFileName(path);
+                if (!fn.StartsWith("SK_", StringComparison.OrdinalIgnoreCase)) continue;
+                bool isDummy = fn.IndexOf("DUMMY", StringComparison.OrdinalIgnoreCase) >= 0;
+                AssetValidationReport rep = ValidateModelAsset(path, isDummy);
+                total++;
+                if (!rep.Passed)
+                {
+                    failed++;
+                    Debug.LogError("[EIRANIA-VALIDATE] FAIL " + path + " => " + string.Join("; ", rep.Errors.ToArray()));
+                }
+                else
+                {
+                    Debug.Log(string.Format("[EIRANIA-VALIDATE] PASS {0} (tris={1}, bones={2}, shapes={3}, mats={4}, height={5:0.000}m)",
+                        path, rep.TriangleCount, rep.BoneCount, rep.BlendShapeCount, rep.MaterialCount, rep.BoundsHeightMeters));
+                }
+            }
+            Debug.Log(string.Format("[EIRANIA-VALIDATE] Summary: total={0}, passed={1}, failed={2}", total, total - failed, failed));
+        }
+
+        public static AssetValidationReport ValidateModelAsset(string assetPath, bool dummyMode = false)
+        {
+            AssetValidationReport rep = new AssetValidationReport
+            {
+                AssetPath = assetPath,
+                IsDummyMode = dummyMode
+            };
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                rep.Errors.Add("Failed to load GameObject at " + assetPath);
+                rep.Passed = false;
+                return rep;
+            }
+
+            SharedRigSpec spec = LoadContract();
+
+            // Importer settings check
+            ModelImporter imp = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+            if (imp != null)
+            {
+                if (imp.animationType != ModelImporterAnimationType.Generic) rep.Errors.Add("AnimationType must be Generic, got " + imp.animationType);
+                if (imp.isReadable) rep.Errors.Add("Read/Write Enabled must be OFF");
+                if (imp.importCameras || imp.importLights) rep.Errors.Add("importCameras and importLights must be OFF");
+                if (imp.skinWeights != ModelImporterSkinWeights.Standard) rep.Errors.Add("skinWeights must be Standard (4 bones)");
+            }
+
+            // Instantiate temporarily to inspect accurate world-space bounds
+            GameObject inst = UnityEngine.Object.Instantiate(prefab);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+            try
+            {
+                HashSet<string> boneNames = new HashSet<string>(StringComparer.Ordinal);
+                Transform[] allTransforms = inst.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < allTransforms.Length; i++)
+                {
+                    boneNames.Add(allTransforms[i].name);
+                }
+
+                HashSet<Material> mats = new HashSet<Material>();
+                HashSet<string> shapes = new HashSet<string>(StringComparer.Ordinal);
+                HashSet<Transform> skinnedBones = new HashSet<Transform>();
+                Bounds combined = new Bounds();
+                bool hasBounds = false;
+
+                SkinnedMeshRenderer[] smrs = inst.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                for (int i = 0; i < smrs.Length; i++)
+                {
+                    Mesh m = smrs[i].sharedMesh;
+                    if (m == null) continue;
+                    string mn = smrs[i].name;
+                    if (mn.EndsWith("_LOD1", StringComparison.OrdinalIgnoreCase) || mn.EndsWith("_LOD2", StringComparison.OrdinalIgnoreCase)) continue;
+                    rep.TriangleCount += m.triangles.Length / 3;
+                    for (int s = 0; s < m.blendShapeCount; s++) shapes.Add(m.GetBlendShapeName(s));
+                    Transform[] bs = smrs[i].bones;
+                    if (bs != null)
+                    {
+                        for (int b = 0; b < bs.Length; b++) if (bs[b] != null) skinnedBones.Add(bs[b]);
+                    }
+                    Material[] sm = smrs[i].sharedMaterials;
+                    if (sm != null) for (int k = 0; k < sm.Length; k++) if (sm[k] != null) mats.Add(sm[k]);
+
+                    smrs[i].updateWhenOffscreen = true;
+                    Bounds bnd = smrs[i].bounds;
+                    if (!hasBounds) { combined = bnd; hasBounds = true; } else combined.Encapsulate(bnd);
+                }
+
+                MeshFilter[] mfs = inst.GetComponentsInChildren<MeshFilter>(true);
+                for (int i = 0; i < mfs.Length; i++)
+                {
+                    Mesh m = mfs[i].sharedMesh;
+                    if (m == null) continue;
+                    rep.TriangleCount += m.triangles.Length / 3;
+                    MeshRenderer mr = mfs[i].GetComponent<MeshRenderer>();
+                    if (mr != null)
+                    {
+                        Material[] sm = mr.sharedMaterials;
+                        if (sm != null) for (int k = 0; k < sm.Length; k++) if (sm[k] != null) mats.Add(sm[k]);
+                        if (!hasBounds) { combined = mr.bounds; hasBounds = true; } else combined.Encapsulate(mr.bounds);
+                    }
+                }
+
+                rep.MaterialCount = mats.Count;
+                rep.BlendShapeCount = shapes.Count;
+                rep.BoneCount = skinnedBones.Count;
+                rep.BoundsHeightMeters = hasBounds ? combined.size.y : 0f;
+                rep.PivotOffset = hasBounds ? new Vector3(combined.center.x, combined.min.y, combined.center.z) : Vector3.zero;
+
+                int minTris = dummyMode ? spec.DummyMinTris : spec.MinTris;
+                if (rep.TriangleCount < minTris || rep.TriangleCount > spec.MaxTris)
+                {
+                    rep.Errors.Add(string.Format("Triangle count {0} out of range [{1}..{2}]", rep.TriangleCount, minTris, spec.MaxTris));
+                }
+                if (rep.MaterialCount > spec.MaxMaterials)
+                {
+                    rep.Errors.Add(string.Format("Material count {0} exceeds max {1}", rep.MaterialCount, spec.MaxMaterials));
+                }
+                if (rep.BoneCount < spec.MinBones || rep.BoneCount > spec.MaxBones)
+                {
+                    rep.Errors.Add(string.Format("Skinned bone count {0} out of range [{1}..{2}]", rep.BoneCount, spec.MinBones, spec.MaxBones));
+                }
+
+                for (int i = 0; i < spec.CoreBones.Count; i++)
+                {
+                    if (!boneNames.Contains(spec.CoreBones[i]))
+                    {
+                        rep.Errors.Add("Missing core bone: " + spec.CoreBones[i]);
+                    }
+                }
+
+                for (int i = 0; i < spec.RequiredBlendShapes.Count; i++)
+                {
+                    if (!shapes.Contains(spec.RequiredBlendShapes[i]))
+                    {
+                        rep.Errors.Add("Missing blendshape: " + spec.RequiredBlendShapes[i]);
+                    }
+                }
+
+                if (Mathf.Abs(rep.BoundsHeightMeters - spec.TargetHeight) > spec.HeightTolerance)
+                {
+                    rep.Errors.Add(string.Format("Height {0:0.000}m out of {1:0.00}m +/- {2:0.00}m", rep.BoundsHeightMeters, spec.TargetHeight, spec.HeightTolerance));
+                }
+                if (Mathf.Abs(rep.PivotOffset.y) > spec.PivotTolerance)
+                {
+                    rep.Errors.Add(string.Format("Pivot Y offset {0:0.000}m exceeds +/- {1:0.00}m (feet must sit on y=0)", rep.PivotOffset.y, spec.PivotTolerance));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+
+            rep.Passed = (rep.Errors.Count == 0);
+            return rep;
+        }
+
+        private static float ToFloat(object o) { return (o is double) ? (float)(double)o : 0f; }
+        private static int ToInt(object o) { return (o is double) ? (int)Math.Round((double)o) : 0; }
+    }
+}
