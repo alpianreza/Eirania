@@ -13,14 +13,14 @@
 | **Output** | Panduan ini & script [install_and_logcat.ps1](file:///c:/Users/REZA/Documents/Eirania/tools/android/install_and_logcat.ps1) |
 | **Logs** | Disimpan otomatis ke `eirania_android_logcat.txt` saat menjalankan helper script |
 | **Checkpoints** | CP-1 Instalasi & launch; CP-2 Verifikasi visual 3 atlas URP; CP-3 Gameplay A–E & `Lenteru`; CP-4 Audio offline & mode pesawat; CP-5 Performa FPS/RAM |
-| **Validation Results** | Build APK: `PASS` (`31,85 MB`, SHA-256 `660580FA...E1441`); Uji perangkat fisik: **`NOT TESTED`** (menunggu perangkat Anda) |
+| **Validation Results** | Build APK: `PASS` (`32,49 MB`, SHA-256 `F37BC43B...9261`, `102/102` VO native); Uji perangkat fisik: **`NOT TESTED`** (menunggu perangkat Anda) |
 
 ---
 
 ## 1. Spesifikasi APK & Persyaratan Perangkat
 
-- **File APK:** `unity-project/Builds/Eirania_M5_ARM64.apk` (`33.396.639 B` / `31,85 MB`)
-- **SHA-256:** `660580FA3EE62FD8BB4A7605B042C2D0464813A43C2E29B8D9CC5DE76B3E1441`
+- **File APK:** `unity-project/Builds/Eirania_M5_ARM64.apk` (`34.071.691 B` / `32,49 MB`)
+- **SHA-256:** `F37BC43BA5722EBDA12966B68C2AF82996FA42AA9AAAA0E75415334298E19261`
 - **Package / Versi:** `com.eirania.studio.app` | `versionName=0.2.0` (`versionCode=2`)
 - **Perangkat Minimum:** Android `8.0` (API `26`), arsitektur **`arm64-v8a`**, RAM `>= 2 GB`, OpenGL ES 3.0+.
 
@@ -54,9 +54,9 @@
 | 6 | **Gameplay A–E (Benar)** | Mulai mini-game, pilih jawaban benar | `Lenteru` melompat (`Happy`), SFX sukses berbunyi, Bintang Usaha bertambah | `[ ]` |
 | 7 | **Gameplay A–E (Salah & Hint)** | Pilih jawaban salah 1–2x | **Nol hukuman/suara keras**; `Lenteru` `Sad`/`Explain` lembut, SFX retry hangat, hint kartu menyala | `[ ]` |
 | 8 | **Audio Offline & Auto-Ducking** | Dengarkan BGM + VO (`EN_ONLY`) | BGM marimba mengalun halus, volume BGM mengecil otomatis saat VO `en-US` bicara, `Lenteru` menggerakkan paruh (*lip-sync*) | `[ ]` |
-| 9 | **Mode Bahasa (`ID_ONLY`, `EN_ONLY`, `BILINGUAL`)** | Ganti mode via **Parent Gate -> Settings** | Teks berubah sesuai bahasa, **Bintang Usaha tidak hilang** *(catatan: VO `id-ID` memakai chime lembut + subtitle + lip-sync sampai 48 klip native `id-ID` diintegrasikan)* | `[ ]` |
+| 9 | **Mode Bahasa (`ID_ONLY`, `EN_ONLY`, `BILINGUAL`)** | Ganti mode via **Parent Gate -> Settings** | Teks berubah sesuai bahasa, **Bintang Usaha tidak hilang**, VO `id-ID` (`48/48`) dan `en-US` (`54/54`) masing-masing memakai suara native terpisah & *lip-sync* | `[ ]` |
 | 10 | **4 Karakter & Custom Naming** | Ubah nama 1 karakter di `Settings` (1–16 huruf & nama panjang 16 huruf) | Tampil rapi (`Auto Size + Ellipsis`), tersimpan setelah aplikasi ditutup & dibuka ulang | `[ ]` |
-| 11 | **Mode Pesawat (Offline-First)** | Aktifkan *Airplane Mode*, restart aplikasi, mainkan 1 ronde | Seluruh gameplay, SQLite progres, BGM/SFX, & VO `en-US` berjalan penuh tanpa error jaringan | `[ ]` |
+| 11 | **Mode Pesawat (Offline-First)** | Aktifkan *Airplane Mode*, restart aplikasi, mainkan 1 ronde | Seluruh gameplay, SQLite progres, BGM/SFX, & **`102/102` VO (`id-ID` + `en-US`)** berjalan penuh tanpa error jaringan | `[ ]` |
 | 12 | **Performa & Stabilitas** | Main 3 menit, cek suhu & frame rate | Lancar (`>= 30 fps`, target `60 fps`), nol ANR/crash, `0` izin kamera/lokasi/iklan diminta | `[ ]` |
 
 ---

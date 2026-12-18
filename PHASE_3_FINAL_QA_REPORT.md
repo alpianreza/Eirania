@@ -4,14 +4,14 @@
 | Field | Value |
 |---|---|
 | **Task ID** | `EIR-P3-FINAL-QA` |
-| **Status** | `DONE — PARTIAL ON 2 EXTERNAL BLOCKERS (NO COMMIT/PUSH YET)` |
+| **Status** | `DONE — M4 COMPLETE (102/102 NATIVE VO); M3 HOLD ON IB1..IG3; M5 AWAITING DEVICE` |
 | **Assigned Agent** | AGY Director + Art/3D + Audio + Unity Integration + QA Engineer |
 | **Tanggal** | 2026-12-18 |
 | **Input** | Base commit `a664ad6ec462f05cf6d3c15ffb275d972e02fc34`, Rust Blender MCP `v0.5.7` (`guarded`), Blender `4.5.10 LTS`, `ffmpeg`, Unity `6000.3.30f1` LTS + Android SDK/NDK/OpenJDK (`build-tools 36.0.0`, `android-36`) |
 | **Output** | 4 prop M3 `W01_Props` + atlas `512x512` + lantai `T_W01_Clearing_Ground.png`, polish tekstur *hand-painted* M4 (`4` albedo), audio offline M4 (`1` BGM, `5` SFX, `54/54` `en-US` VO, `102/102` viseme, notebook Colab Ultra `id-ID`), `AudioVoStub` offline + `UiFactory` rounded UI + `AmbientPropMotion`, APK Android ARM64 `Eirania_M5_ARM64.apk`, & laporan ini |
 | **Logs** | Commit `W01` push `a664ad6` (`0` sisa); Blender MCP props (`16,5 s`, `23` ops); `polish_m4_textures.py` (`exit 0`); `generate_m4_audio.py` (`12 s`, `exit 0`); Unity wire+UTF (`WIRE=0`, `EDITMODE=13/13`, `PLAYMODE=11/11`); Android APK (`1082,6 s`, `0` error, `0` warning) |
 | **Checkpoints** | CP-1 Push `W01` (`a664ad6`); CP-2 M3 4 prop + ground + LOD + wiring; CP-3 M4 hand-painted texture polish; CP-4 M4 offline audio/VO/visemes; CP-5 M4 rounded UI + ambient motion; CP-6 M5 ARM64 IL2CPP APK build & `aapt2` inspection; CP-7 Audit final tunggal |
-| **Validation Results** | M1/M2/Phase 2 frozen diff: `0`; `IB1..IG3`: `HOLD` (`0` model 3D); `EditMode`: `13/13 PASS`; `PlayMode`: `11/11 PASS`; `Eirania_M5_ARM64.apk`: `PASS` (`31,85 MB`, `arm64-v8a`, `targetSdk 36`, `0` error); `validate_repo_assets`: `PASS`; `validate_m3`: `PASS`; `id-ID` native VO: `PARTIAL` (`0/48` lokal); uji perangkat Android fisik: `BLOCKED` (`adb devices` kosong) |
+| **Validation Results** | M1/M2/Phase 2 frozen diff: `0`; `IB1..IG3`: `HOLD` (`0` model 3D); `EditMode`: `13/13 PASS`; `PlayMode`: `11/11 PASS`; `Eirania_M5_ARM64.apk`: `PASS` (`32,49 MB`, `arm64-v8a`, `targetSdk 36`, `0` error); `id-ID` + `en-US` native VO: **`102/102 PASS`** (`48/48` `id-ID` + `54/54` `en-US` + `102/102` RMS viseme); uji perangkat Android fisik: `BLOCKED` (`adb devices` kosong) |
 
 ---
 
@@ -22,7 +22,7 @@
 | **M1 — Core Domain, Localization, SQLite, Colab Prep** | `DONE` | Commit `5f02bcd` (utuh, `0` diff) |
 | **M2 — Unity Bootstrap & Playable Greybox A–E** | `DONE` | Commit `2f065b0` (utuh, `0` diff pada core/tests/validators historis) |
 | **M3 — Shared Rig & Asset Pipeline** | `PARTIAL (HOLD ON IB1..IG3)` | Track A (`862d691`), MCP (`f98cced`), Tree v3 (`7e2be81`), `Lenteru` `SUP_W01_A` (`5623e53`), integrasi `W01` (`a664ad6`), **+ 4 prop M3 baru selesai**. Sisa: 4 model utama `IB1, IB3, IG1, IG3` tetap **`HOLD`** menunggu persetujuan visual. |
-| **M4 — Audio/VO, UI Polish, Visual Refinement** | `PARTIAL (ID-ID VO)` | BGM/SFX, `54/54` `en-US` VO, `102/102` viseme, `AudioVoStub` offline + auto-ducking, polish tekstur *hand-painted* (`4` albedo), UI rounded 9-slice + shadow, & `AmbientPropMotion` selesai. Sisa: `48/48` suara native `id-ID` menunggu eksekusi Colab Ultra (`edge-tts`) atau pengisi suara manusia. |
+| **M4 — Audio/VO, UI Polish, Visual Refinement** | **`DONE`** | BGM/SFX, **`102/102` VO native neural** (`48/48` `id-ID` `ArdiNeural`/`GadisNeural` + `54/54` `en-US` `ChristopherNeural`/`AnaNeural` via Colab Ultra), **`102/102` viseme `rms_envelope`**, `AudioVoStub` offline + auto-ducking + volume prefs, global tap SFX, polish tekstur *hand-painted* (`4` albedo), UI rounded 9-slice + shadow, & `AmbientPropMotion` selesai. |
 | **M5 — Android ARM64 APK, Device Testing, Final QA** | `PARTIAL (NO DEVICE)` | Build APK ARM64 IL2CPP (`31,85 MB`, `targetSdk 36`, `0` error/warning) + audit `aapt2` selesai. Sisa: uji instalasi & runtime pada perangkat Android fisik/emulator (tidak ada perangkat terhubung via `adb`). |
 
 ---
@@ -49,9 +49,8 @@ Dibangun via [build_w01_props_mcp.py](file:///c:/Users/REZA/Documents/Eirania/to
 - **Audio & Viseme Offline:** [generate_m4_audio.py](file:///c:/Users/REZA/Documents/Eirania/tools/audio/generate_m4_audio.py) menghasilkan:
   - `bgm_w01_letter_forest.ogg` (`112 KB`, loop marimba pentatonik `-26 LUFS`).
   - `5` SFX (`sfx_tap`, `sfx_prompt`, `sfx_success`, `sfx_gentle_retry`, `sfx_celebrate`, `-18 LUFS`).
-  - **`54/54` `en-US` VO** (`27` `BOY` + `27` `GIRL`, Windows SAPI + pitch shift lembut + `-16 LUFS`, `746.576 B`).
-  - **`102/102` `.viseme.json`** (`30 fps`, `54` RMS-envelope nyata + `48` *syllable-paced* untuk `id-ID`).
-  - **`0/48` `id-ID` VO lokal** — sesuai `GEMINI.md`, teks Bahasa Indonesia **tidak** dialirkan ke suara `en-US`. Siap dijalankan sekali di Google Colab Ultra via [p3_m4_offline_vo_batch_generator.ipynb](file:///c:/Users/REZA/Documents/Eirania/colab/notebooks/p3_m4_offline_vo_batch_generator.ipynb) (`id-ID-ArdiNeural` / `id-ID-GadisNeural`).
+  - **`48/48` `id-ID` VO** (`24` `BOY` `id-ID-ArdiNeural` + `24` `GIRL` `id-ID-GadisNeural`, `-16 LUFS` Vorbis `24 kHz` mono) & **`54/54` `en-US` VO** (`27` `BOY` `en-US-ChristopherNeural` + `27` `GIRL` `en-US-AnaNeural`) — dihasilkan via Google Colab ([p3_m4_offline_vo_batch_generator.ipynb](file:///c:/Users/REZA/Documents/Eirania/colab/notebooks/p3_m4_offline_vo_batch_generator.ipynb)), total `1.860.356 B` (`1,77 MB`).
+  - **`102/102` `.viseme.json`** (`30 fps`, seluruhnya `rms_envelope` nyata).
 - **Runtime Audio, UI, & Motion:**
   - [AudioVoStub.cs](file:///c:/Users/REZA/Documents/Eirania/unity-project/Assets/_Eirania/App/AudioVoStub.cs): memuat klip offline `Resources/Audio/`, antre *bilingual bridge* (`0,30 s`), auto-ducking BGM (`1,0x -> 0,28x`), dan pemuat sidecar `.viseme.json` ke `LipSyncDriver`.
   - [UiFactory.cs](file:///c:/Users/REZA/Documents/Eirania/unity-project/Assets/_Eirania/UI/UiFactory.cs): sprite 9-slice sudut membulat `64x64` (`16 px` radius) + `Shadow` untuk seluruh kartu/tombol di 7 scene (kontras WCAG tetap terjaga, `0` PNG eksternal).
@@ -63,8 +62,8 @@ Dibangun via [build_w01_props_mcp.py](file:///c:/Users/REZA/Documents/Eirania/to
 
 Dibangun melalui `EiraniaM3PipelineBuilder.BuildAndroidArm64Apk()` (Unity `6000.3.30f1` LTS, `1082,6 s`, **`0` error, `0` warning**):
 - **File (diabaikan `.gitignore`):** `unity-project/Builds/Eirania_M5_ARM64.apk`
-- **Ukuran:** **`33.396.639 B` (`31,85 MB`)** (`LZ4HC`, `7` scene).
-- **SHA-256:** `660580FA3EE62FD8BB4A7605B042C2D0464813A43C2E29B8D9CC5DE76B3E1441`
+- **Ukuran (rebuild incremental dengan `102/102` VO native, `221,6 s`):** **`34.071.691 B` (`32,49 MB`)** (`LZ4HC`, `7` scene).
+- **SHA-256:** `F37BC43BA5722EBDA12966B68C2AF82996FA42AA9AAAA0E75415334298E19261`
 - **Badging `aapt2`:** `package=com.eirania.studio.app`, `versionCode=2`, `versionName=0.2.0`, `compileSdkVersion=36`, **`targetSdkVersion=36`** (Android 16), **`native-code='arm64-v8a'`**.
 - **Library Native:** `libil2cpp.so` (`14,72 MB` compressed), `libunity.so` (`8,62 MB`), `lib_burst_generated.so` (`0,10 MB`), `libmain.so` (`< 0,01 MB`).
 - **Izin (COPPA / Google Play Families):** Hanya `android.permission.INTERNET` (bawaan runtime Unity). **Nol** izin iklan, `AD_ID`, lokasi, kamera, mikrofon, kontak, atau penyimpanan eksternal.
@@ -86,8 +85,7 @@ Dibangun melalui `EiraniaM3PipelineBuilder.BuildAndroidArm64Apk()` (Unity `6000.
 
 ---
 
-## 6. Blocker Nyata & Rencana Commit Berikutnya (Belum Di-commit/Push)
+## 6. Blocker Tersisa
 
 1. **`IB1, IB3, IG1, IG3` (`HOLD`):** Menunggu persetujuan visual dari Anda untuk memulai modeling 4 karakter utama.
-2. **Suara Native `id-ID` (`48` klip):** Jalankan [p3_m4_offline_vo_batch_generator.ipynb](file:///c:/Users/REZA/Documents/Eirania/colab/notebooks/p3_m4_offline_vo_batch_generator.ipynb) di Colab Ultra (atau rekam VA manusia) lalu ekstrak ke `unity-project/Assets/_Eirania/Resources/Audio/`.
-3. **Pengujian Perangkat Android Fisik:** Instal `unity-project/Builds/Eirania_M5_ARM64.apk` via `adb install` pada HP/tablet Android ARM64 untuk verifikasi FPS, rendering 3 atlas URP (konfirmasi bebas quirk `GT 610`), dan audio offline.
+2. **Pengujian Perangkat Android Fisik:** Instal `unity-project/Builds/Eirania_M5_ARM64.apk` via `tools/android/install_and_logcat.ps1` atau salin manual sesuai [ANDROID_DEVICE_QA_GUIDE.md](file:///c:/Users/REZA/Documents/Eirania/ANDROID_DEVICE_QA_GUIDE.md).

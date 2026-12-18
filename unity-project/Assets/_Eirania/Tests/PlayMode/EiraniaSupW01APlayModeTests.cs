@@ -162,12 +162,13 @@ namespace Eirania.Tests.PlayMode
             string enVis = ctx.Audio.GetVisemeTimelineJson("en-US/boy/vocab_apple.ogg");
             Assert.IsFalse(string.IsNullOrEmpty(enVis), "Expected en-US RMS viseme sidecar JSON");
 
-            // 2. id-ID never fakes an English voice when native id-ID OGG is absent; viseme sidecar still loads
+            // 2. Native id-ID VO clip (generated via Colab edge-tts) loads & plays offline + RMS viseme sidecar
             ctx.Audio.PlayVo("id-ID/girl/vocab_apel.ogg");
             yield return null;
-            Assert.IsFalse(ctx.Audio.LastUsedOfflineClip, "id-ID must NOT fall back to an English voice clip");
+            Assert.IsTrue(ctx.Audio.LastUsedOfflineClip, "Expected native id-ID offline OGG clip to load");
             string idVis = ctx.Audio.GetVisemeTimelineJson("id-ID/girl/vocab_apel.ogg");
-            Assert.IsFalse(string.IsNullOrEmpty(idVis), "Expected id-ID syllable viseme sidecar JSON");
+            Assert.IsFalse(string.IsNullOrEmpty(idVis), "Expected id-ID RMS viseme sidecar JSON");
+            Assert.IsTrue(idVis.Contains("rms_envelope"), "Expected real RMS envelope viseme sidecar for id-ID");
 
             // 3. BGM & SFX run cleanly
             ctx.Audio.StartBgm();
