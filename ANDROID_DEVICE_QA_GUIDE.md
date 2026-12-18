@@ -13,14 +13,14 @@
 | **Output** | Panduan ini & script [install_and_logcat.ps1](file:///c:/Users/REZA/Documents/Eirania/tools/android/install_and_logcat.ps1) |
 | **Logs** | Disimpan otomatis ke `eirania_android_logcat.txt` saat menjalankan helper script |
 | **Checkpoints** | CP-1 Instalasi & launch; CP-2 Verifikasi visual 3 atlas URP; CP-3 Gameplay A–E & `Lenteru`; CP-4 Audio offline & mode pesawat; CP-5 Performa FPS/RAM |
-| **Validation Results** | Build APK: `PASS` (`34,38 MB`, SHA-256 `6C932714...3DBE`, `102/102` VO native + UI Nunito + tekstur `1024px` + dunia `W01` `48×48 m`); Emulator **MuMu Player Android 15**: **`PASS`** (`0` error logcat, RAM `201–244 MB`); Uji perangkat fisik: **`NOT TESTED`** (menunggu perangkat Anda) |
+| **Validation Results** | Build APK: `PASS` (`40,43 MB`, SHA-256 `20B0AD1E...A4DB`, `4/4` karakter 3D final V2 + `11` animasi + `102/102` VO native + UI Nunito + tekstur `1024px` + dunia `W01` `48×48 m`); Emulator **MuMu Player Android 15**: **`PASS`** (`0` error logcat, RAM `255 MB`); Uji perangkat fisik: **`NOT TESTED`** (menunggu perangkat Anda) |
 
 ---
 
 ## 1. Spesifikasi APK & Persyaratan Perangkat
 
-- **File APK:** `unity-project/Builds/Eirania_M5_ARM64.apk` (`36.051.915 B` / `34,38 MB`)
-- **SHA-256:** `6C9327144FA7BCBB6E206F9A6F4A9DEC9A3184AC40B9E9ABA9DA0F562AB13DBE`
+- **File APK:** `unity-project/Builds/Eirania_M5_ARM64.apk` (`42.398.559 B` / `40,43 MB`)
+- **SHA-256:** `20B0AD1EBCB08900C3D40A8CFD4FBF9C264205C2ED0CCA46AAF134C84CA4A4DB`
 - **Package / Versi:** `com.eirania.studio.app` | `versionName=0.2.0` (`versionCode=2`)
 - **Perangkat Minimum:** Android `8.0` (API `26`), arsitektur **`arm64-v8a`**, RAM `>= 2 GB`, OpenGL ES 3.0+.
 

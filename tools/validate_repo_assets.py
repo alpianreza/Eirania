@@ -87,7 +87,9 @@ def classify_model(rel_posix: str) -> str:
         return "temporary_test_assets"
     if low.startswith((
         "art-source/characters/",
+        "art-source/characters-3d/",
         "unity-project/assets/_eirania/art/characters/",
+        "unity-project/assets/_eirania/art/shared/",
     )):
         return "final_character_models"
     if low.startswith((

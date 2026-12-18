@@ -466,6 +466,7 @@ namespace Eirania.App
                 {
                     _avatar.position = new Vector3(_walkTarget.x, 0f, _walkTarget.z);
                     _hasWalkTarget = false;
+                    if (_avatarView != null) _avatarView.SetMoveSpeed(0f);
                     if (_pendingLandmarkIndex >= 0)
                     {
                         int idx = _pendingLandmarkIndex;
@@ -495,6 +496,7 @@ namespace Eirania.App
                     _avatar.position = next;
                     Quaternion wantRot = Quaternion.LookRotation(dir, Vector3.up);
                     _avatar.rotation = Quaternion.Slerp(_avatar.rotation, wantRot, Mathf.Clamp01(dt * 12f));
+                    if (_avatarView != null) _avatarView.SetMoveSpeed(WalkSpeed);
                 }
             }
             else if (_avatar.position.y > 0.001f)
@@ -530,6 +532,7 @@ namespace Eirania.App
             _retriggerCooldown = 1.1f;
             _hasWalkTarget = false;
             _pendingLandmarkIndex = -1;
+            if (_avatarView != null) _avatarView.SetMoveSpeed(0f);
             if (index >= 0 && index < _landmarks.Count)
             {
                 if (_avatarView != null) _avatarView.PlayHappy();

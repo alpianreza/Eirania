@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | **Task ID** | `EIR-P3-M3-VREV` |
-| **Status** | `AWAITING_USER_SIGNOFF` |
+| **Status** | `APPROVED_TRACK_B_COMPLETE` |
 | **Assigned Agent** | Art Director + Character Designer + 3D Artist |
 | **Tanggal** | 2026-12-17 |
 | **Input** | [EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md](file:///c:/Users/REZA/Documents/Eirania/docs/02-design-system/EIRANIA_CHARACTER_SYSTEM_V2_INDONESIA.md), [PHASE_2_FINAL_AUDIT.md](file:///c:/Users/REZA/Documents/Eirania/PHASE_2_FINAL_AUDIT.md), 9 aset aktif `art-source/characters/**/*.jpg`, & [color_system_palette_sheet.jpg](file:///c:/Users/REZA/Documents/Eirania/art-source/design-system/color_system_palette_sheet.jpg) |
@@ -83,10 +83,10 @@ Silakan balas dengan jawaban singkat (mis. `D1: APPROVE`, `D2: YES`, dst.):
 
 | Kode | Keputusan yang Diminta | Pilihan | Status Saat Ini |
 |---|---|---|---|
-| **D1-IB1** | Visual `CHAR_MC_BOY_01` (`IB1`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `PENDING` |
-| **D1-IB3** | Visual `CHAR_MC_BOY_02` (`IB3`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `PENDING` |
-| **D1-IG1** | Visual `CHAR_MC_GIRL_01` (`IG1`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `PENDING` |
-| **D1-IG3** | Visual `CHAR_MC_GIRL_02` (`IG3`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `PENDING` |
+| **D1-IB1** | Visual `CHAR_MC_BOY_01` (`IB1`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `APPROVED (2026-12-18)` |
+| **D1-IB3** | Visual `CHAR_MC_BOY_02` (`IB3`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `APPROVED (2026-12-18)` |
+| **D1-IG1** | Visual `CHAR_MC_GIRL_01` (`IG1`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `APPROVED (2026-12-18)` |
+| **D1-IG3** | Visual `CHAR_MC_GIRL_02` (`IG3`) siap masuk produksi 3D final | `APPROVE` / `REVISI (sebutkan)` | `APPROVED (2026-12-18)` |
 | **D2** | Izin instalasi **Blender LTS** (stabil, gratis) di Windows lokal | `APPROVE` / `TUNDA` | `PENDING` |
 | **D3** | Prioritas produksi karakter di M3 Track B | **A (Rekomendasi):** 4 karakter sekaligus di atas 1 *shared rig*<br>**B:** 2 karakter dulu (`IB1 + IG3`), lalu `IB3 + IG1` | `PENDING` |
 | **D4** | Arah konsep `SUP_W01` (untuk dibuatkan lembar konsep & riset nama) | **A (Rekomendasi):** Anak Burung Hantu Kayu-Lentera<br>**B:** Kunang-Kunang Bersayap Daun<br>**C:** Tupai Penjaga Daun Huruf<br>**D:** Buatkan preview visual ketiga opsi dulu | `PENDING` |

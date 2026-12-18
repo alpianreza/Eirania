@@ -621,6 +621,7 @@ namespace Eirania.App
             {
                 _playerMover = new GameObject("PlayerMover");
                 _playerMover.transform.position = new Vector3(-1.65f, 0f, -0.35f);
+                _playerMover.transform.rotation = Quaternion.Euler(0f, 158f, 0f);
             }
             if (_avatarInstance != null) Destroy(_avatarInstance);
             // Spawn avatar at localPosition zero inside _playerMover so frozen CharacterAnimatorDriver

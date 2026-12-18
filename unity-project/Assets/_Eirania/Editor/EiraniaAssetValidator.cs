@@ -180,9 +180,19 @@ namespace Eirania.Editor
                     Material[] sm = smrs[i].sharedMaterials;
                     if (sm != null) for (int k = 0; k < sm.Length; k++) if (sm[k] != null) mats.Add(sm[k]);
 
-                    smrs[i].updateWhenOffscreen = true;
-                    Bounds bnd = smrs[i].bounds;
-                    if (!hasBounds) { combined = bnd; hasBounds = true; } else combined.Encapsulate(bnd);
+                    // Use exact rest-pose sharedMesh.bounds transformed by localToWorld (avoids inflated
+                    // SkinnedMeshRenderer per-bone culling AABB padding; matches ValidateSupportingCharacterAsset).
+                    Bounds mb = m.bounds;
+                    Vector3 bMin = mb.min;
+                    Vector3 bMax = mb.max;
+                    Matrix4x4 l2w = smrs[i].transform.localToWorldMatrix;
+                    for (int cx = 0; cx < 2; cx++)
+                    for (int cy = 0; cy < 2; cy++)
+                    for (int cz = 0; cz < 2; cz++)
+                    {
+                        Vector3 wp = l2w.MultiplyPoint3x4(new Vector3(cx == 0 ? bMin.x : bMax.x, cy == 0 ? bMin.y : bMax.y, cz == 0 ? bMin.z : bMax.z));
+                        if (!hasBounds) { combined = new Bounds(wp, Vector3.zero); hasBounds = true; } else combined.Encapsulate(wp);
+                    }
                 }
 
                 MeshFilter[] mfs = inst.GetComponentsInChildren<MeshFilter>(true);

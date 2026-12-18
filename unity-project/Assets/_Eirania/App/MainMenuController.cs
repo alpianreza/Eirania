@@ -118,6 +118,8 @@ namespace Eirania.App
             _avatarPreview = viewComp != null ? viewComp.gameObject : null;
             if (_avatarPreview != null)
             {
+                // Face camera (+Z forward rotated toward camera at -Z with charming 3/4 greeting angle)
+                _avatarPreview.transform.localRotation = Quaternion.Euler(0f, 162f, 0f);
                 AmbientPropMotion bob = _avatarPreview.AddComponent<AmbientPropMotion>();
                 bob.SwayDegrees = 2.0f;
                 bob.BobMeters = 0.025f;

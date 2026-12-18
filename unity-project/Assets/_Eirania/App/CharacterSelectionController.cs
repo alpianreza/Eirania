@@ -49,8 +49,8 @@ namespace Eirania.App
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = EiraniaTheme.SkyMid;
-                cam.transform.position = new Vector3(0f, 1.45f, -5.6f);
-                cam.transform.LookAt(new Vector3(0f, 0.10f, 0f));
+                cam.transform.position = new Vector3(0f, 1.38f, -4.9f);
+                cam.transform.LookAt(new Vector3(0f, 0.18f, 0f));
             }
             GameObject lineup = new GameObject("CharacterLineupStage");
 
@@ -72,7 +72,7 @@ namespace Eirania.App
             GreyboxAvatarFactory.ApplyColor(hill, EiraniaTheme.HillFar);
 
             IReadOnlyList<CharacterDefinition> all = CharacterRoster.All;
-            float spacing = 1.95f;
+            float spacing = 1.32f;
             float startX = -spacing * 1.5f;
             for (int i = 0; i < all.Count; i++)
             {
@@ -100,6 +100,8 @@ namespace Eirania.App
                 Component vc = view as Component;
                 if (vc != null)
                 {
+                    // Face camera cleanly (+Z forward -> rotated 180 deg toward camera at -Z)
+                    vc.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                     AmbientPropMotion bob = vc.gameObject.AddComponent<AmbientPropMotion>();
                     bob.SwayDegrees = 1.8f;
                     bob.BobMeters = 0f;
