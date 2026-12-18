@@ -39,6 +39,10 @@ namespace Eirania.App
         public string ActiveChildId { get; private set; }
         public string ReturnSceneName { get; set; }
         public bool IsInitialized { get; private set; }
+        public float TodayPlaySeconds { get; private set; }
+
+        private float _playFlushAccum;
+        private string _playPrefKey = string.Empty;
 
         public event Action OnStateChanged;
 
@@ -258,10 +262,60 @@ namespace Eirania.App
             if (OnStateChanged != null) OnStateChanged();
         }
 
+        public static string FormatPlayDuration(float seconds)
+        {
+            int total = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            int mins = total / 60;
+            int secs = total % 60;
+            return mins.ToString("00", CultureInfo.InvariantCulture) + ":" + secs.ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        public void RefreshTodayPlaySeconds()
+        {
+            string cid = string.IsNullOrEmpty(ActiveChildId) ? DefaultChildId : ActiveChildId;
+            string day = DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            _playPrefKey = "eirania_playsec_" + cid + "_" + day;
+            TodayPlaySeconds = Mathf.Max(0f, PlayerPrefs.GetFloat(_playPrefKey, 0f));
+            _playFlushAccum = 0f;
+        }
+
+        private void FlushPlaySeconds()
+        {
+            if (string.IsNullOrEmpty(_playPrefKey) || !IsInitialized) return;
+            PlayerPrefs.SetFloat(_playPrefKey, TodayPlaySeconds);
+        }
+
+        private void Update()
+        {
+            if (!IsInitialized || !Application.isPlaying) return;
+            string cid = string.IsNullOrEmpty(ActiveChildId) ? DefaultChildId : ActiveChildId;
+            string expectedKey = "eirania_playsec_" + cid + "_" + DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            if (!string.Equals(_playPrefKey, expectedKey, StringComparison.Ordinal))
+            {
+                FlushPlaySeconds();
+                _playPrefKey = expectedKey;
+                TodayPlaySeconds = Mathf.Max(0f, PlayerPrefs.GetFloat(_playPrefKey, 0f));
+            }
+            float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, 1.0f);
+            TodayPlaySeconds += dt;
+            _playFlushAccum += dt;
+            if (_playFlushAccum >= 10f)
+            {
+                _playFlushAccum = 0f;
+                FlushPlaySeconds();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) { FlushPlaySeconds(); PlayerPrefs.Save(); }
+        }
+
         private void OnDestroy()
         {
             if (Instance == this)
             {
+                FlushPlaySeconds();
                 IDisposable disp = Repository as IDisposable;
                 if (disp != null) disp.Dispose();
                 Instance = null;

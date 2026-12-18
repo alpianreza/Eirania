@@ -62,8 +62,9 @@ Dibangun via [build_w01_props_mcp.py](file:///c:/Users/REZA/Documents/Eirania/to
 
 Dibangun melalui `EiraniaM3PipelineBuilder.BuildAndroidArm64Apk()` (Unity `6000.3.30f1` LTS, `1082,6 s`, **`0` error, `0` warning**):
 - **File (diabaikan `.gitignore`):** `unity-project/Builds/Eirania_M5_ARM64.apk`
-- **Ukuran (rebuild incremental dengan `102/102` VO native, `221,6 s`):** **`34.071.691 B` (`32,49 MB`)** (`LZ4HC`, `7` scene).
-- **SHA-256:** `F37BC43BA5722EBDA12966B68C2AF82996FA42AA9AAAA0E75415334298E19261`
+- **Ukuran (rebuild incremental dengan `102/102` VO native, font Nunito, UI *storybook*, tekstur `1024×1024`, dunia `W01` `48×48 m`, *ambience* hutan, & `link.xml`, `164,0 s`):** **`36.051.915 B` (`34,38 MB`)** (`LZ4HC`, `7` scene).
+- **SHA-256:** `6C9327144FA7BCBB6E206F9A6F4A9DEC9A3184AC40B9E9ABA9DA0F562AB13DBE`
+- **Verifikasi Emulator (MuMu Player Android 15 / SDK 35, `127.0.0.1:16384`):** **`PASS`** — semua atlas URP `1024×1024` & jalan setapak tampil akurat tanpa magenta, *tap-to-walk* (`PlayerMover`) & kamera *smooth follow* berjalan mulus ke zona `B`, *drag-and-drop* (`e` → `E`) & stiker ikon berfungsi, `0` error di `logcat`, RAM `TOTAL PSS` `201–244 MB`. Storage offline di Android menggunakan `JSON-Fallback` (`eirania_progress.json`, belum membundel `libsqlite3.so` ARM64). Uji **HP/tablet Android fisik** tetap **`NOT TESTED`**.
 - **Badging `aapt2`:** `package=com.eirania.studio.app`, `versionCode=2`, `versionName=0.2.0`, `compileSdkVersion=36`, **`targetSdkVersion=36`** (Android 16), **`native-code='arm64-v8a'`**.
 - **Library Native:** `libil2cpp.so` (`14,72 MB` compressed), `libunity.so` (`8,62 MB`), `lib_burst_generated.so` (`0,10 MB`), `libmain.so` (`< 0,01 MB`).
 - **Izin (COPPA / Google Play Families):** Hanya `android.permission.INTERNET` (bawaan runtime Unity). **Nol** izin iklan, `AD_ID`, lokasi, kamera, mikrofon, kontak, atau penyimpanan eksternal.

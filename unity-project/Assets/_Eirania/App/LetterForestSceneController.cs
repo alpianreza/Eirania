@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using Eirania.Core;
+using Eirania.Learning;
 using Eirania.Storage;
 using Eirania.UI;
 using Eirania.Worlds.W01;
@@ -27,6 +28,7 @@ namespace Eirania.App
         [SerializeField] private Material _groundMaterial;
 
         private AppContext _ctx;
+        private GameObject _playerMover;
         private GameObject _avatarInstance;
         private ICharacterAvatarView _avatarView;
         private LipSyncDriver _avatarLipSync;
@@ -35,13 +37,25 @@ namespace Eirania.App
         private LipSyncDriver _companionLipSync;
         private int _activeMagicalTreeCount;
         private int _activeGroundPropCount;
+        private int _totalWorldTreeCount;
+        private int _totalWorldPropCount;
         private bool _roundStarted;
+        private bool _prevFog;
+        private GameObject _companionGo;
+        private LetterForestAdventureRig _adventureRig;
+        private readonly bool[] _discoveredLetters = new bool[5];
+        private readonly Image[] _trackerBadges = new Image[5];
+        private GameObject _exploreHudRoot;
+        private GameObject _compassBtnGo;
 
         public ICharacterAvatarView ActiveAvatarView { get { return _avatarView; } }
         public CompanionAvatarDriver ActiveCompanion { get { return _companionDriver; } }
         public ICharacterAvatarView ActiveCompanionView { get { return _companionView; } }
         public int ActiveMagicalTreeCount { get { return _activeMagicalTreeCount; } }
         public int ActiveGroundPropCount { get { return _activeGroundPropCount; } }
+        public int TotalWorldTreeCount { get { return _totalWorldTreeCount; } }
+        public int TotalWorldPropCount { get { return _totalWorldPropCount; } }
+        public LetterForestAdventureRig AdventureRig { get { return _adventureRig; } }
         private bool _isAdvancing;
         private bool _isCelebration;
         private readonly List<string> _unlockedThisRound = new List<string>();
@@ -71,8 +85,13 @@ namespace Eirania.App
         private readonly Button[] _choiceButtons = new Button[3];
         private readonly Image[] _choiceImages = new Image[3];
         private readonly Text[] _choiceLabels = new Text[3];
+        private readonly Image[] _choiceIcons = new Image[3];
+        private readonly UiDragChoice[] _choiceDrags = new UiDragChoice[3];
         private readonly CanvasGroup[] _choiceGroups = new CanvasGroup[3];
         private readonly Outline[] _choiceOutlines = new Outline[3];
+        private Image _letterCardImage;
+        private Image _promptObjectIcon;
+        private Image _bridgeObjectIcon;
 
         private GameObject _celebrationPanel;
         private Text _celebrateTitleText;
@@ -100,6 +119,7 @@ namespace Eirania.App
 
         private void OnDestroy()
         {
+            RenderSettings.fog = _prevFog;
             if (_ctx != null)
             {
                 _ctx.OnStateChanged -= HandleContextChanged;
@@ -113,52 +133,67 @@ namespace Eirania.App
 
         private void BuildGreyboxClearing3D()
         {
+            _prevFog = RenderSettings.fog;
+            Color skyFog = new Color(0.75f, 0.92f, 1.0f, 1f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = skyFog;
+            RenderSettings.fogStartDistance = 26f;
+            RenderSettings.fogEndDistance = 68f;
+
             Camera cam = Camera.main;
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = EiraniaTheme.SkyMid;
-                cam.transform.position = new Vector3(0.15f, 2.35f, -5.2f);
-                cam.transform.LookAt(new Vector3(0.0f, 1.05f, 1.2f));
+                cam.backgroundColor = skyFog;
+                cam.farClipPlane = 120f;
+                cam.transform.position = new Vector3(0.15f, 3.05f, -6.2f);
+                cam.transform.LookAt(new Vector3(0.0f, 1.05f, 2.0f));
             }
 
             GameObject env = new GameObject("W01_GreyboxClearing");
+            _adventureRig = env.AddComponent<LetterForestAdventureRig>();
 
-            // Wide painterly sunlit meadow ground (fills horizon cleanly — no floating disc!)
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            // Expansive 95x95m seamless hand-painted meadow plane (square UVs tile crisply at 12x12)
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "ClearingGround";
             ground.transform.SetParent(env.transform, false);
-            ground.transform.localPosition = new Vector3(0f, -0.15f, 1.5f);
-            ground.transform.localScale = new Vector3(28f, 0.15f, 28f);
+            ground.transform.localPosition = new Vector3(0f, 0f, 0f);
+            ground.transform.localScale = new Vector3(9.5f, 1f, 9.5f);
             StripCollider(ground);
             Renderer gr = ground.GetComponent<Renderer>();
             if (_groundMaterial != null && gr != null) gr.sharedMaterial = _groundMaterial;
             else GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
 
-            // Soft distant rolling green hills + fluffy floating sky clouds (URP Lit via GreyboxAvatarFactory so Android never strips the shader)
-            Vector3[] hillPos = new Vector3[]
+            // 8 large rolling 360-degree distant hills + warm sun orb + 8 drifting 3D fluffy clouds
+            for (int i = 0; i < 8; i++)
             {
-                new Vector3(-11f, -0.8f, 13f), new Vector3(-4.5f, -1.0f, 15.5f),
-                new Vector3(3.5f, -0.9f, 15.5f), new Vector3(11.5f, -0.7f, 12.5f)
-            };
-            Vector3[] hillSc = new Vector3[]
-            {
-                new Vector3(13f, 5.2f, 8f), new Vector3(14f, 6.0f, 8f),
-                new Vector3(14f, 5.8f, 8f), new Vector3(13f, 5.4f, 8f)
-            };
-            for (int i = 0; i < hillPos.Length; i++)
-            {
+                float ang = (i * Mathf.PI * 2f / 8f) + 0.25f;
+                float dist = (i % 2 == 0) ? 43f : 47f;
                 GameObject h = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 h.name = "DistantHill_" + i;
                 h.transform.SetParent(env.transform, false);
-                h.transform.localPosition = hillPos[i];
-                h.transform.localScale = hillSc[i];
+                h.transform.localPosition = new Vector3(Mathf.Cos(ang) * dist, -1.8f, Mathf.Sin(ang) * dist);
+                h.transform.localScale = new Vector3(30f + (i % 3) * 5f, 11.5f + (i % 2) * 3.0f, 22f);
+                h.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
                 StripCollider(h);
-                GreyboxAvatarFactory.ApplyColor(h, i % 2 == 0 ? EiraniaTheme.HillFar : new Color(0.56f, 0.85f, 0.56f, 1f));
+                GreyboxAvatarFactory.ApplyColor(h, i % 2 == 0 ? EiraniaTheme.HillFar : new Color(0.56f, 0.85f, 0.58f, 1f));
             }
-            SpawnSkyCloud3D(env.transform, new Vector3(-5.8f, 5.4f, 12f), 1.35f);
-            SpawnSkyCloud3D(env.transform, new Vector3(0.4f, 6.1f, 13.5f), 1.15f);
-            SpawnSkyCloud3D(env.transform, new Vector3(6.2f, 5.2f, 11.8f), 1.40f);
+            GameObject sun = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            sun.name = "ForestSunOrb";
+            sun.transform.SetParent(env.transform, false);
+            sun.transform.localPosition = new Vector3(-24f, 21f, 44f);
+            sun.transform.localScale = new Vector3(6.8f, 6.8f, 2.2f);
+            StripCollider(sun);
+            GreyboxAvatarFactory.ApplyColor(sun, new Color(1.0f, 0.94f, 0.62f, 1f));
+
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 8f) + 0.5f;
+                float dist = 20f + (i % 3) * 7f;
+                float y = 10.5f + (i % 3) * 2.2f;
+                SpawnSkyCloud3D(env.transform, new Vector3(Mathf.Cos(ang) * dist, y, Mathf.Sin(ang) * dist), 1.45f + (i % 3) * 0.35f);
+            }
 
             // Clearing trees: instantiate Magical Tree v3 LOD0-LOD2 when wired, otherwise keep greybox fallback
             _activeMagicalTreeCount = 0;
@@ -185,6 +220,7 @@ namespace Eirania.App
                     sway.SwayDegrees = 1.25f;
                     sway.SwaySpeed = 0.72f + i * 0.08f;
                     sway.PhaseOffset = i * 1.3f;
+                    _adventureRig.RegisterInteractiveProp(tree.transform, 1.35f);
                     _activeMagicalTreeCount++;
                     continue;
                 }
@@ -281,6 +317,7 @@ namespace Eirania.App
                 compGo.name = "Companion_SUP_W01_A";
                 compGo.transform.localPosition = new Vector3(1.4f, 0.50f, 0.8f);
                 compGo.transform.localRotation = Quaternion.Euler(0f, 195f, 0f);
+                _companionGo = compGo;
                 _companionDriver = compGo.GetComponent<CompanionAvatarDriver>();
                 _companionView = _companionDriver;
                 _companionLipSync = _companionDriver != null && _companionDriver.LipSync != null
@@ -289,15 +326,313 @@ namespace Eirania.App
             }
 
             RebuildAvatar();
+
+            // Expand into a full 48x48m explorable forest with 5 connected themed letter zones (A-E)
+            BuildExpandedForestWorld(env.transform);
+
+            _adventureRig.Initialize(
+                cam,
+                _playerMover != null ? _playerMover.transform : null,
+                _avatarView,
+                _companionGo != null ? _companionGo.transform : null,
+                _companionView);
+            _adventureRig.OnLandmarkTriggered += HandleLandmarkTriggered;
+            _adventureRig.OnPlayerStartedWalking += HandlePlayerStartedWalking;
+            _adventureRig.OnPropTapped += HandlePropTapped;
+            SyncDiscoveredLettersFromMastery();
+        }
+
+        private void BuildExpandedForestWorld(Transform env)
+        {
+            _totalWorldTreeCount = _activeMagicalTreeCount;
+            _totalWorldPropCount = _activeGroundPropCount;
+
+            // 5 distinct themed zone centers connected by winding feathered dirt footpaths
+            Vector3[] zonePos = new Vector3[]
+            {
+                new Vector3(-0.15f, 0f, 1.75f),   // A — Central Clearing (between avatar & Lenteru)
+                new Vector3(-12.5f, 0f, 8.5f),    // B — Twin-Tree Grove (NW)
+                new Vector3(12.5f, 0f, 9.0f),     // C — Mossy Stone Circle (NE)
+                new Vector3(-11.5f, 0f, -9.5f),   // D — Wildflower Hill (SW)
+                new Vector3(12.0f, 0f, -9.0f)     // E — Lantern Gate (SE)
+            };
+            string[] letters = new string[] { "A", "B", "C", "D", "E" };
+            Color[] accents = new Color[]
+            {
+                EiraniaTheme.CandyLemon, EiraniaTheme.CandySky, EiraniaTheme.CandyMint,
+                EiraniaTheme.CandyPink, EiraniaTheme.CandyLavender
+            };
+
+            BuildWindingDirtPaths(env, zonePos);
+
+            for (int i = 0; i < zonePos.Length; i++)
+            {
+                Vector3 zp = zonePos[i];
+                _adventureRig.AddLandmark(i, letters[i], zp, accents[i], env);
+                if (i > 0 && _stumpPrefab != null)
+                {
+                    GameObject st = Instantiate(_stumpPrefab, env);
+                    st.name = "ZoneStump_" + letters[i];
+                    st.transform.localPosition = zp + new Vector3(1.1f, 0f, 0.35f);
+                    st.transform.localRotation = Quaternion.Euler(0f, i * 54f, 0f);
+                    st.transform.localScale = Vector3.one * 0.92f;
+                    _adventureRig.RegisterInteractiveProp(st.transform, 1.0f);
+                    _totalWorldPropCount++;
+                }
+            }
+
+            // Outer natural forest border ring (24 trees) + cozy grove trees framing zones B-E (10 trees)
+            System.Random rng = new System.Random(202601);
+            List<Vector3> extraTrees = new List<Vector3>();
+            for (int i = 0; i < 24; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 24f) + (float)(rng.NextDouble() * 0.14 - 0.07);
+                float r = 22.8f + (float)(rng.NextDouble() * 4.8);
+                extraTrees.Add(new Vector3(Mathf.Cos(ang) * r, 0f, Mathf.Sin(ang) * r));
+            }
+            // Mid-forest decorative grove clusters (kept clear of paths & zone centers)
+            Vector3[] groves = new Vector3[]
+            {
+                new Vector3(-8.5f, 0f, 12.8f), new Vector3(-16.2f, 0f, 11.4f),
+                new Vector3(8.2f, 0f, 13.4f),  new Vector3(16.4f, 0f, 11.8f),
+                new Vector3(-15.5f, 0f, -6.2f), new Vector3(-8.0f, 0f, -14.2f),
+                new Vector3(15.8f, 0f, -5.8f), new Vector3(8.2f, 0f, -13.8f),
+                new Vector3(-16.5f, 0f, 1.8f), new Vector3(16.5f, 0f, 2.2f),
+                new Vector3(0.0f, 0f, 14.5f),  new Vector3(0.5f, 0f, -13.5f)
+            };
+            extraTrees.AddRange(groves);
+
+            if (_magicalTreePrefab != null)
+            {
+                for (int i = 0; i < extraTrees.Count; i++)
+                {
+                    GameObject t = Instantiate(_magicalTreePrefab, env);
+                    t.name = "OuterTree_" + i;
+                    t.transform.localPosition = extraTrees[i];
+                    t.transform.localRotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+                    float sc = 0.88f + (float)(rng.NextDouble() * 0.42);
+                    t.transform.localScale = Vector3.one * sc;
+                    if (i < 16)
+                    {
+                        AmbientPropMotion sw = t.AddComponent<AmbientPropMotion>();
+                        sw.SwayDegrees = 1.0f;
+                        sw.SwaySpeed = 0.65f + (i % 4) * 0.1f;
+                        sw.PhaseOffset = i * 0.8f;
+                    }
+                    _adventureRig.RegisterInteractiveProp(t.transform, 1.45f);
+                    _totalWorldTreeCount++;
+                }
+            }
+
+            // Scatter 56 extra LOD grass tufts & 22 mossy rocks across the 48x48m forest
+            if (_grassTuftPrefab != null)
+            {
+                for (int i = 0; i < 56; i++)
+                {
+                    Vector3 p = PickForestScatterPos(rng, 5.2f, 21.8f, zonePos);
+                    GameObject g = Instantiate(_grassTuftPrefab, env);
+                    g.name = "OuterGrass_" + i;
+                    g.transform.localPosition = p;
+                    g.transform.localRotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+                    g.transform.localScale = Vector3.one * (0.85f + (float)(rng.NextDouble() * 0.55));
+                    _totalWorldPropCount++;
+                }
+            }
+            if (_lowRockAPrefab != null || _lowRockBPrefab != null)
+            {
+                for (int i = 0; i < 22; i++)
+                {
+                    Vector3 p = PickForestScatterPos(rng, 6.0f, 22.0f, zonePos);
+                    GameObject src = (i % 2 == 0) ? (_lowRockAPrefab ?? _lowRockBPrefab) : (_lowRockBPrefab ?? _lowRockAPrefab);
+                    GameObject rk = Instantiate(src, env);
+                    rk.name = "OuterRock_" + i;
+                    rk.transform.localPosition = p;
+                    rk.transform.localRotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+                    rk.transform.localScale = Vector3.one * (0.85f + (float)(rng.NextDouble() * 0.70));
+                    _adventureRig.RegisterInteractiveProp(rk.transform, 0.95f);
+                    _totalWorldPropCount++;
+                }
+            }
+
+            // 38 cheerful 3D storybook wildflower blooms & red-capped toadstool mushrooms
+            Color[] flowerCols = new Color[]
+            {
+                new Color(1f, 0.98f, 0.88f), EiraniaTheme.CandyPink,
+                EiraniaTheme.SunGold, EiraniaTheme.CandySky, EiraniaTheme.CandyLavender
+            };
+            for (int i = 0; i < 38; i++)
+            {
+                Vector3 p = PickForestScatterPos(rng, 3.0f, 20.5f, zonePos);
+                if (i % 4 == 0)
+                {
+                    // Cute storybook red-capped mushroom
+                    GameObject stem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    stem.name = "Mushroom_" + i;
+                    stem.transform.SetParent(env, false);
+                    stem.transform.localPosition = new Vector3(p.x, 0.11f, p.z);
+                    stem.transform.localScale = new Vector3(0.14f, 0.11f, 0.14f);
+                    StripCollider(stem);
+                    GreyboxAvatarFactory.ApplyColor(stem, new Color(1f, 0.95f, 0.85f));
+                    GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    cap.transform.SetParent(stem.transform, false);
+                    cap.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+                    cap.transform.localScale = new Vector3(2.4f, 1.15f, 2.4f);
+                    StripCollider(cap);
+                    GreyboxAvatarFactory.ApplyColor(cap, new Color(0.92f, 0.28f, 0.30f));
+                }
+                else
+                {
+                    GameObject fl = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    fl.name = "Flower_" + i;
+                    fl.transform.SetParent(env, false);
+                    fl.transform.localPosition = new Vector3(p.x, 0.10f, p.z);
+                    float fs = 0.16f + (float)(rng.NextDouble() * 0.12);
+                    fl.transform.localScale = new Vector3(fs, fs * 0.55f, fs);
+                    StripCollider(fl);
+                    GreyboxAvatarFactory.ApplyColor(fl, flowerCols[i % flowerCols.Length]);
+                }
+            }
+        }
+
+        private static Vector3 PickForestScatterPos(System.Random rng, float minR, float maxR, Vector3[] avoid)
+        {
+            for (int attempt = 0; attempt < 16; attempt++)
+            {
+                float ang = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+                float r = minR + (float)(rng.NextDouble() * (maxR - minR));
+                Vector3 p = new Vector3(Mathf.Cos(ang) * r, 0f, Mathf.Sin(ang) * r);
+                bool ok = true;
+                for (int k = 0; k < avoid.Length; k++)
+                {
+                    if ((p - avoid[k]).sqrMagnitude < 2.9f * 2.9f) { ok = false; break; }
+                }
+                if (ok) return p;
+            }
+            return new Vector3(minR, 0f, minR);
+        }
+
+        private static void BuildWindingDirtPaths(Transform env, Vector3[] zonePos)
+        {
+            Texture2D tex = Resources.Load<Texture2D>("Textures/T_W01_Dirt_Path");
+            if (tex == null) return;
+            Sprite disc = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+
+            // Single batched flat world-space Canvas at y=0.018m (uses UI/Default — 100% immune to URP shader stripping!)
+            GameObject pc = new GameObject("PathCanvas");
+            pc.transform.SetParent(env, false);
+            pc.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+            pc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            pc.transform.localScale = Vector3.one;
+            Canvas cv = pc.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.WorldSpace;
+
+            Action<Vector3, float, float> stamp = delegate(Vector3 wp, float diam, float alpha)
+            {
+                GameObject go = new GameObject("P");
+                go.transform.SetParent(pc.transform, false);
+                Image img = go.AddComponent<Image>();
+                img.sprite = disc;
+                img.color = new Color(1f, 0.98f, 0.93f, alpha);
+                img.raycastTarget = false;
+                RectTransform rt = img.rectTransform;
+                rt.sizeDelta = new Vector2(diam, diam);
+                rt.localPosition = new Vector3(wp.x, wp.z, 0f);
+            };
+
+            // Warm central clearing plaza
+            stamp(new Vector3(0f, 0f, 0.4f), 6.2f, 0.72f);
+
+            // Curved footpath splines from central hub (0,0,0) out to zones B, C, D, E (skirting around the 5 hero trees)
+            Vector3[] controls = new Vector3[]
+            {
+                new Vector3(0f, 0f, 0.8f),     // A
+                new Vector3(-7.2f, 0f, 1.0f),  // B curve around hero tree (-4.2, 2.2)
+                new Vector3(7.4f, 0f, 1.2f),   // C curve around hero tree (4.3, 2.0)
+                new Vector3(-6.2f, 0f, -4.5f), // D
+                new Vector3(6.4f, 0f, -4.2f)   // E
+            };
+            Vector3 hub = new Vector3(0f, 0f, 0.2f);
+            for (int z = 1; z < zonePos.Length; z++)
+            {
+                Vector3 end = zonePos[z];
+                Vector3 ctrl = controls[z];
+                int steps = 11;
+                for (int s = 1; s <= steps; s++)
+                {
+                    float u = (float)s / steps;
+                    float omt = 1f - u;
+                    Vector3 pt = omt * omt * hub + 2f * omt * u * ctrl + u * u * end;
+                    float diam = (s == steps) ? 4.4f : (2.35f + (s % 2) * 0.25f);
+                    stamp(pt, diam, (s == steps) ? 0.78f : 0.74f);
+                }
+            }
+        }
+
+        private void HandleLandmarkTriggered(int index)
+        {
+            if (_ctx != null && _ctx.Audio != null) _ctx.Audio.PlaySuccess();
+            if (!_roundStarted)
+            {
+                StartMiniGameRound();
+            }
+        }
+
+        private void HandlePlayerStartedWalking()
+        {
+            if (_clearingPanel != null && _clearingPanel.activeSelf)
+            {
+                _clearingPanel.SetActive(false);
+            }
+        }
+
+        private void HandlePropTapped()
+        {
+            if (_ctx != null && _ctx.Audio != null) _ctx.Audio.PlayTap();
+        }
+
+        private void SyncDiscoveredLettersFromMastery()
+        {
+            if (_ctx == null) return;
+            string[] ids = new string[] { "LF.ALPHA.A", "LF.ALPHA.B", "LF.ALPHA.C", "LF.ALPHA.D", "LF.ALPHA.E" };
+            IList<SkillMasteryRecord> allM = _ctx.Repository.GetAllMastery(_ctx.ActiveChildId);
+            for (int i = 0; i < 5; i++)
+            {
+                bool known = _discoveredLetters[i];
+                for (int k = 0; k < allM.Count; k++)
+                {
+                    if (string.Equals(allM[k].SkillId, ids[i], StringComparison.Ordinal) && allM[k].Status == MasteryStatus.MASTERED)
+                    {
+                        known = true;
+                        break;
+                    }
+                }
+                _discoveredLetters[i] = known;
+                if (_adventureRig != null) _adventureRig.SetLandmarkDiscovered(i, known);
+                if (_trackerBadges[i] != null)
+                {
+                    _trackerBadges[i].color = known ? EiraniaTheme.SunGold : new Color(1f, 0.99f, 0.95f, 0.92f);
+                }
+            }
         }
 
         private void RebuildAvatar()
         {
+            if (_playerMover == null)
+            {
+                _playerMover = new GameObject("PlayerMover");
+                _playerMover.transform.position = new Vector3(-1.65f, 0f, -0.35f);
+            }
             if (_avatarInstance != null) Destroy(_avatarInstance);
-            _avatarView = GreyboxAvatarFactory.CreateView(_ctx.GetActiveProfile().ActiveAvatarKey, null, new Vector3(-2.4f, 0f, 0.3f));
+            // Spawn avatar at localPosition zero inside _playerMover so frozen CharacterAnimatorDriver
+            // hops/bounces locally without locking world locomotion across the 48x48m forest.
+            _avatarView = GreyboxAvatarFactory.CreateView(_ctx.GetActiveProfile().ActiveAvatarKey, _playerMover.transform, Vector3.zero);
             Component comp = _avatarView as Component;
             _avatarInstance = comp != null ? comp.gameObject : null;
             _avatarLipSync = comp != null ? comp.GetComponent<LipSyncDriver>() : null;
+            if (_adventureRig != null)
+            {
+                _adventureRig.UpdateAvatarReference(_playerMover.transform, _avatarView);
+            }
         }
 
         private void HandleVoiceStarted(string clipKey, float durationSec)
@@ -377,6 +712,67 @@ namespace Eirania.App
                 delegate { SceneRouter.OpenParentGate(EiraniaSceneNames.W01LetterForest); }, out _parentBtnText, 24);
             UiFactory.SetAnchors(parentBtn.GetComponent<RectTransform>(), 0.80f, 0.88f, 0.97f, 0.96f);
 
+            // Compact top-center A-E discovery tracker badges + bottom-right compass button (for free exploration)
+            _exploreHudRoot = new GameObject("ExploreHud");
+            _exploreHudRoot.transform.SetParent(safe, false);
+            RectTransform ehRt = _exploreHudRoot.AddComponent<RectTransform>();
+            UiFactory.StretchFull(ehRt);
+
+            GameObject trackRow = new GameObject("LetterTracker");
+            trackRow.transform.SetParent(_exploreHudRoot.transform, false);
+            RectTransform trRt = trackRow.AddComponent<RectTransform>();
+            UiFactory.SetAnchors(trRt, 0.34f, 0.79f, 0.66f, 0.865f);
+            HorizontalLayoutGroup th = trackRow.AddComponent<HorizontalLayoutGroup>();
+            th.spacing = 12f;
+            th.childAlignment = TextAnchor.MiddleCenter;
+            th.childControlWidth = false;
+            th.childControlHeight = false;
+            string[] trLetters = new string[] { "A", "B", "C", "D", "E" };
+            for (int i = 0; i < 5; i++)
+            {
+                int idx = i;
+                Image bImg = new GameObject("Badge_" + trLetters[i]).AddComponent<Image>();
+                bImg.transform.SetParent(trackRow.transform, false);
+                bImg.sprite = UiFactory.CircleSprite;
+                bImg.color = new Color(1f, 0.99f, 0.95f, 0.92f);
+                bImg.rectTransform.sizeDelta = new Vector2(66f, 66f);
+                Outline bol = bImg.gameObject.AddComponent<Outline>();
+                bol.effectColor = EiraniaTheme.SunGold;
+                bol.effectDistance = new Vector2(2.5f, -2.5f);
+                Button bb = bImg.gameObject.AddComponent<Button>();
+                bb.targetGraphic = bImg;
+                bImg.gameObject.AddComponent<UiSpringBounce>();
+                DebouncedClick bdc = bImg.gameObject.AddComponent<DebouncedClick>();
+                bdc.Bind(bb, delegate { if (_adventureRig != null) _adventureRig.GuideToLandmark(idx); }, 0.25f);
+                Text bt = UiFactory.CreateText(bImg.transform, "Glyph", trLetters[i], 34, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+                bt.font = UiFactory.BlackFont;
+                bt.fontStyle = FontStyle.Normal;
+                UiFactory.StretchFull(bt.rectTransform);
+                _trackerBadges[i] = bImg;
+            }
+
+            Sprite compassSpr = UiFactory.LoadIconSprite("ICO_COMPASS");
+            Text dummyCompass;
+            Button compassBtn = UiFactory.CreateButton(_exploreHudRoot.transform, "CompassGuideBtn", string.Empty, EiraniaTheme.CandyLemon, EiraniaTheme.DeepNavy,
+                delegate
+                {
+                    if (_adventureRig == null) return;
+                    int next = _adventureRig.GetNearestUndiscoveredIndex();
+                    if (next < 0) next = 0;
+                    _adventureRig.GuideToLandmark(next);
+                }, out dummyCompass, 20);
+            UiFactory.SetAnchors(compassBtn.GetComponent<RectTransform>(), 0.895f, 0.045f, 0.97f, 0.175f);
+            if (compassSpr != null)
+            {
+                Image ci = new GameObject("Icon").AddComponent<Image>();
+                ci.transform.SetParent(compassBtn.transform, false);
+                ci.sprite = compassSpr;
+                ci.preserveAspect = true;
+                ci.raycastTarget = false;
+                UiFactory.StretchFull(ci.rectTransform, 14f, 14f);
+            }
+            _compassBtnGo = compassBtn.gameObject;
+
             BuildClearingPanel(safe);
             BuildMiniGamePanel(safe);
             BuildCelebrationPanel(safe);
@@ -384,27 +780,28 @@ namespace Eirania.App
 
         private void BuildClearingPanel(RectTransform safe)
         {
-            // Compact lower card so Lenteru, full mossy stump, avatar, & all 5 Magical Trees shine above!
-            Image panel = UiFactory.CreateStoryCard(safe, "ClearingPanel", new Color(1f, 0.99f, 0.96f, 0.96f), EiraniaTheme.SunGold, 12f);
-            UiFactory.SetAnchors(panel.rectTransform, 0.22f, 0.04f, 0.78f, 0.34f);
+            // Sleek compact lower bar so 75% of the screen showcases the wide 48x48m sunlit forest immediately!
+            Image panel = UiFactory.CreateStoryCard(safe, "ClearingPanel", new Color(1f, 0.99f, 0.96f, 0.94f), EiraniaTheme.SunGold, 10f);
+            UiFactory.SetAnchors(panel.rectTransform, 0.21f, 0.03f, 0.79f, 0.245f);
             _clearingPanel = panel.gameObject;
 
             VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(36, 36, 22, 22);
-            vlg.spacing = 14f;
+            vlg.padding = new RectOffset(32, 32, 16, 16);
+            vlg.spacing = 10f;
+            vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            _welcomeText = UiFactory.CreateText(panel.transform, "Welcome", string.Empty, 34, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.EnsureLayout(_welcomeText.gameObject, 100f);
+            _welcomeText = UiFactory.CreateText(panel.transform, "Welcome", string.Empty, 30, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_welcomeText.gameObject, 66f);
 
             Button startBtn = UiFactory.CreateButton(panel.transform, "StartMiniGame", string.Empty, EiraniaTheme.SunGold, EiraniaTheme.DeepNavy,
-                StartMiniGameRound, out _startBtnText, 38);
-            UiFactory.EnsureLayout(startBtn.gameObject, 106f);
+                StartMiniGameRound, out _startBtnText, 36);
+            UiFactory.EnsureLayout(startBtn.gameObject, 92f);
             UiPulse pulse = startBtn.gameObject.AddComponent<UiPulse>();
-            pulse.Amplitude = 0.028f;
+            pulse.Amplitude = 0.026f;
             pulse.Speed = 2.8f;
         }
 
@@ -448,6 +845,7 @@ namespace Eirania.App
             UiFactory.EnsureLayout(heroRow, 175f);
 
             Image letterCard = UiFactory.CreateStoryCard(heroRow.transform, "LetterCard", EiraniaTheme.CandyLemon, EiraniaTheme.SunGold, 10f);
+            _letterCardImage = letterCard;
             letterCard.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -3.5f);
             UiPulse lp = letterCard.gameObject.AddComponent<UiPulse>();
             lp.Amplitude = 0.03f;
@@ -455,6 +853,14 @@ namespace Eirania.App
             UiFactory.EnsureLayout(letterCard.gameObject, 178f, 224f);
             _bigLetterText = UiFactory.CreateText(letterCard.transform, "BigLetter", string.Empty, 128, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiFactory.StretchFull(_bigLetterText.rectTransform, 8f, 4f);
+
+            // Adorable storybook object sticker right next to LetterCard (for pre-readers aged 2-4!)
+            _promptObjectIcon = new GameObject("PromptObjectIcon").AddComponent<Image>();
+            _promptObjectIcon.transform.SetParent(heroRow.transform, false);
+            _promptObjectIcon.preserveAspect = true;
+            _promptObjectIcon.raycastTarget = false;
+            UiFactory.EnsureLayout(_promptObjectIcon.gameObject, 156f, 156f);
+            _promptObjectIcon.gameObject.SetActive(false);
 
             GameObject audioCol = new GameObject("AudioCol");
             audioCol.transform.SetParent(heroRow.transform, false);
@@ -475,6 +881,19 @@ namespace Eirania.App
             Button replayBtn = UiFactory.CreateButton(audioCol.transform, "ReplayAudio", string.Empty, EiraniaTheme.SkyBlueDark, EiraniaTheme.PureWhite,
                 ReplayCurrentAudio, out _replayBtnText, 30);
             UiFactory.EnsureLayout(replayBtn.gameObject, 88f);
+            Sprite spk = UiFactory.LoadIconSprite("ICO_SPEAKER");
+            if (spk != null)
+            {
+                Image si = new GameObject("SpeakerIcon").AddComponent<Image>();
+                si.transform.SetParent(replayBtn.transform, false);
+                si.sprite = spk;
+                si.preserveAspect = true;
+                si.raycastTarget = false;
+                si.rectTransform.anchorMin = new Vector2(0.05f, 0.18f);
+                si.rectTransform.anchorMax = new Vector2(0.19f, 0.82f);
+                si.rectTransform.offsetMin = Vector2.zero;
+                si.rectTransform.offsetMax = Vector2.zero;
+            }
 
             // Keep internal debug text object for compatibility, hidden from children aged 2-7
             _audioStubText = UiFactory.CreateText(audioCol.transform, "AudioStub", string.Empty, 14, EiraniaTheme.MutedSlate, TextAnchor.MiddleCenter);
@@ -484,9 +903,18 @@ namespace Eirania.App
             UiFactory.EnsureLayout(_promptSubtitleText.gameObject, 70f);
 
             _bilingualBridgePill = UiFactory.CreatePillBadge(panel.transform, "BilingualBridge", EiraniaTheme.CandyLemon);
-            UiFactory.EnsureLayout(_bilingualBridgePill.gameObject, 52f);
+            UiFactory.EnsureLayout(_bilingualBridgePill.gameObject, 56f);
+            _bridgeObjectIcon = new GameObject("BridgeIcon").AddComponent<Image>();
+            _bridgeObjectIcon.transform.SetParent(_bilingualBridgePill.transform, false);
+            _bridgeObjectIcon.preserveAspect = true;
+            _bridgeObjectIcon.raycastTarget = false;
+            _bridgeObjectIcon.rectTransform.anchorMin = new Vector2(0.015f, 0.08f);
+            _bridgeObjectIcon.rectTransform.anchorMax = new Vector2(0.075f, 0.92f);
+            _bridgeObjectIcon.rectTransform.offsetMin = Vector2.zero;
+            _bridgeObjectIcon.rectTransform.offsetMax = Vector2.zero;
+            _bridgeObjectIcon.gameObject.SetActive(false);
             _bilingualBridgeText = UiFactory.CreateText(_bilingualBridgePill.transform, "Text", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.StretchFull(_bilingualBridgeText.rectTransform, 16f, 4f);
+            UiFactory.StretchFull(_bilingualBridgeText.rectTransform, 64f, 4f);
 
             // 3 large child-friendly choice cards
             GameObject choicesRow = new GameObject("ChoicesRow");
@@ -511,6 +939,25 @@ namespace Eirania.App
                 _choiceLabels[i] = lbl;
                 _choiceGroups[i] = btn.gameObject.AddComponent<CanvasGroup>();
                 _choiceOutlines[i] = btn.GetComponent<Outline>();
+
+                // Optional top-centered visual object sticker for LetterObjectMatch (kids 2-4 who can't read yet!)
+                Image cIco = new GameObject("ObjIcon").AddComponent<Image>();
+                cIco.transform.SetParent(btn.transform, false);
+                cIco.preserveAspect = true;
+                cIco.raycastTarget = false;
+                cIco.rectTransform.anchorMin = new Vector2(0.24f, 0.34f);
+                cIco.rectTransform.anchorMax = new Vector2(0.76f, 0.92f);
+                cIco.rectTransform.offsetMin = Vector2.zero;
+                cIco.rectTransform.offsetMax = Vector2.zero;
+                cIco.gameObject.SetActive(false);
+                _choiceIcons[i] = cIco;
+
+                // Drag-and-drop choice card straight onto LetterCard (in addition to normal tap!)
+                UiDragChoice drag = btn.gameObject.AddComponent<UiDragChoice>();
+                drag.DropTarget = letterCard.rectTransform;
+                drag.OnDroppedOnTarget = delegate { SubmitChoiceIndex(idx); };
+                drag.OnHoverTargetChanged = HandleDropTargetHover;
+                _choiceDrags[i] = drag;
             }
 
             _hintBadgeText = UiFactory.CreateText(panel.transform, "HintBadge", string.Empty, 24, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -560,6 +1007,9 @@ namespace Eirania.App
             _clearingPanel.SetActive(true);
             _miniGamePanel.SetActive(false);
             _celebrationPanel.SetActive(false);
+            if (_exploreHudRoot != null) _exploreHudRoot.SetActive(true);
+            if (_adventureRig != null) _adventureRig.ExplorationEnabled = true;
+            SyncDiscoveredLettersFromMastery();
             RefreshHud();
             _welcomeText.text = _ctx.L("w01.welcome");
             _startBtnText.text = _ctx.L("w01.start_minigame");
@@ -578,6 +1028,8 @@ namespace Eirania.App
             _clearingPanel.SetActive(false);
             _celebrationPanel.SetActive(false);
             _miniGamePanel.SetActive(true);
+            if (_exploreHudRoot != null) _exploreHudRoot.SetActive(false);
+            if (_adventureRig != null) _adventureRig.ExplorationEnabled = false;
 
             RenderCurrentPrompt(true);
         }
@@ -623,13 +1075,55 @@ namespace Eirania.App
                 _bilingualBridgeText.text = _ctx.LF("w01.bilingual_bridge", bTok) + " (" + prompt.StructuredEnglishBridge + ")";
             }
 
+            Sprite promptSpr = ResolveObjectIconSprite(prompt.PromptAnchorWord)
+                ?? ResolveObjectIconSprite(prompt.BilingualIndonesianWord)
+                ?? ResolveObjectIconSprite(prompt.BilingualEnglishWord);
+            if (_promptObjectIcon != null)
+            {
+                bool choicesAreWords = prompt.Choices != null && prompt.Choices.Length > 0 && prompt.Choices[0].Length > 2;
+                // Show storybook picture sticker beside the letter when it won't spoil word-icon choices or pure phonics
+                bool showHeroIcon = promptSpr != null && prompt.ChallengeType != LetterChallengeType.PhonicsSoundMatch
+                    && !(prompt.ChallengeType == LetterChallengeType.LetterObjectMatch && choicesAreWords);
+                _promptObjectIcon.sprite = promptSpr;
+                _promptObjectIcon.gameObject.SetActive(showHeroIcon);
+            }
+            if (_bridgeObjectIcon != null)
+            {
+                bool showBridgeIcon = hasBridge && promptSpr != null;
+                _bridgeObjectIcon.sprite = promptSpr;
+                _bridgeObjectIcon.gameObject.SetActive(showBridgeIcon);
+            }
+            HandleDropTargetHover(false);
+
             Color[] choicePalette = new Color[] { EiraniaTheme.CandySky, EiraniaTheme.CandyPeach, EiraniaTheme.CandyMint };
             for (int i = 0; i < 3; i++)
             {
                 bool active = i < prompt.Choices.Length;
                 _choiceButtons[i].gameObject.SetActive(active);
+                if (_choiceDrags[i] != null) _choiceDrags[i].ResetOrigin();
                 if (!active) continue;
                 _choiceLabels[i].text = prompt.Choices[i];
+                Sprite cSpr = (prompt.ChallengeType == LetterChallengeType.LetterObjectMatch)
+                    ? ResolveObjectIconSprite(prompt.Choices[i])
+                    : null;
+                if (_choiceIcons[i] != null)
+                {
+                    _choiceIcons[i].sprite = cSpr;
+                    _choiceIcons[i].gameObject.SetActive(cSpr != null);
+                }
+                if (cSpr != null)
+                {
+                    _choiceLabels[i].fontSize = 34;
+                    _choiceLabels[i].rectTransform.anchorMin = new Vector2(0f, 0.04f);
+                    _choiceLabels[i].rectTransform.anchorMax = new Vector2(1f, 0.36f);
+                    _choiceLabels[i].rectTransform.offsetMin = new Vector2(10f, 0f);
+                    _choiceLabels[i].rectTransform.offsetMax = new Vector2(-10f, 0f);
+                }
+                else
+                {
+                    _choiceLabels[i].fontSize = prompt.Choices[i].Length > 2 ? 42 : 84;
+                    UiFactory.StretchFull(_choiceLabels[i].rectTransform, 14f, 8f);
+                }
                 _choiceImages[i].color = choicePalette[i];
                 Shadow sh = _choiceButtons[i].GetComponent<Shadow>();
                 if (sh != null) sh.effectColor = EiraniaTheme.Darken(choicePalette[i], 0.36f);
@@ -672,6 +1166,7 @@ namespace Eirania.App
 
             if (res.IsCorrect)
             {
+                MarkSkillDiscovered(prompt.SkillId);
                 _choiceImages[index].color = EiraniaTheme.MeadowGreen;
                 if (!string.IsNullOrEmpty(res.UnlockedCollectibleId) && !_unlockedThisRound.Contains(res.UnlockedCollectibleId))
                 {
@@ -744,6 +1239,12 @@ namespace Eirania.App
             _clearingPanel.SetActive(false);
             _miniGamePanel.SetActive(false);
             _celebrationPanel.SetActive(true);
+            if (_exploreHudRoot != null) _exploreHudRoot.SetActive(false);
+            if (_adventureRig != null)
+            {
+                _adventureRig.ExplorationEnabled = false;
+                _adventureRig.SetCooldown(1.5f);
+            }
             RefreshHud();
 
             _celebrateTitleText.text = _ctx.L("feedback.celebrate_ae");
@@ -756,6 +1257,50 @@ namespace Eirania.App
             _celebrateCollectiblesText.text = _ctx.LF("w01.collectible_unlocked", cTok);
             _playAgainBtnText.text = _ctx.L("w01.play_again");
             _toMapBtnText.text = _ctx.L("hud.back");
+        }
+
+        private void HandleDropTargetHover(bool hovering)
+        {
+            if (_letterCardImage == null) return;
+            _letterCardImage.color = hovering ? EiraniaTheme.MeadowGreen : EiraniaTheme.CandyLemon;
+        }
+
+        private void MarkSkillDiscovered(string skillId)
+        {
+            string[] ids = new string[] { "LF.ALPHA.A", "LF.ALPHA.B", "LF.ALPHA.C", "LF.ALPHA.D", "LF.ALPHA.E" };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (string.Equals(skillId, ids[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    _discoveredLetters[i] = true;
+                    if (_adventureRig != null) _adventureRig.SetLandmarkDiscovered(i, true);
+                    if (_trackerBadges[i] != null) _trackerBadges[i].color = EiraniaTheme.SunGold;
+                    break;
+                }
+            }
+        }
+
+        private static readonly Dictionary<string, string> _wordToIconAsset = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "OBJ_APPLE", "OBJ_APPLE" }, { "Apel", "OBJ_APPLE" }, { "Apple", "OBJ_APPLE" },
+            { "OBJ_BALL", "OBJ_BALL" },   { "Bola", "OBJ_BALL" },  { "Ball", "OBJ_BALL" },
+            { "OBJ_CUP", "OBJ_CUP" },     { "Cangkir", "OBJ_CUP" }, { "Cup", "OBJ_CUP" },
+            { "OBJ_LEAF", "OBJ_LEAF" },   { "Daun", "OBJ_LEAF" },  { "Leaf", "OBJ_LEAF" },
+            { "OBJ_BUCKET", "OBJ_BUCKET" }, { "Ember", "OBJ_BUCKET" }, { "Bucket", "OBJ_BUCKET" },
+            { "OBJ_CAT", "OBJ_CAT" },     { "Kucing", "OBJ_CAT" }, { "Cat", "OBJ_CAT" },
+            { "OBJ_DUCK", "OBJ_DUCK" },   { "Bebek", "OBJ_DUCK" }, { "Duck", "OBJ_DUCK" },
+            { "OBJ_EGG", "OBJ_EGG" },     { "Telur", "OBJ_EGG" },  { "Egg", "OBJ_EGG" }
+        };
+
+        private static Sprite ResolveObjectIconSprite(string wordOrId)
+        {
+            if (string.IsNullOrEmpty(wordOrId)) return null;
+            string asset;
+            if (_wordToIconAsset.TryGetValue(wordOrId.Trim(), out asset))
+            {
+                return UiFactory.LoadIconSprite(asset);
+            }
+            return null;
         }
 
         private void RefreshHud()

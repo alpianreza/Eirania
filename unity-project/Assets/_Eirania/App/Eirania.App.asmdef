@@ -9,7 +9,8 @@
     "Eirania.Storage.Unity",
     "Eirania.Worlds.W01",
     "Eirania.UI",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -113,6 +114,139 @@ namespace Eirania.UI
             if (_bounce != null && _bounce.IsInteracting) return;
             float s = 1f + Mathf.Sin(Time.unscaledTime * Speed + Phase) * Amplitude;
             transform.localScale = _baseScale * s;
+        }
+    }
+
+    /// <summary>
+    /// Allows a child to either TAP a choice card (normal Button click) OR DRAG-AND-DROP
+    /// it onto a target drop zone (e.g. the glowing LetterCard). Snaps back smoothly on release.
+    /// </summary>
+    public sealed class UiDragChoice : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        public RectTransform DropTarget;
+        public Action OnDroppedOnTarget;
+        public Action<bool> OnHoverTargetChanged;
+
+        private RectTransform _rt;
+        private Canvas _canvas;
+        private Vector3 _originLocalPos;
+        private int _originSibling;
+        private bool _dragging;
+        private bool _returning;
+        private bool _hovering;
+        private bool _originCaptured;
+        private Button _button;
+        private Vector2 _dragOffset;
+
+        private void Awake()
+        {
+            _rt = GetComponent<RectTransform>();
+            _button = GetComponent<Button>();
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (_rt == null || (_button != null && !_button.interactable)) return;
+            _canvas = GetComponentInParent<Canvas>();
+            if (!_originCaptured)
+            {
+                _originLocalPos = _rt.localPosition;
+                _originSibling = _rt.GetSiblingIndex();
+                _originCaptured = true;
+            }
+            _dragging = true;
+            _returning = false;
+            _hovering = false;
+            _rt.SetAsLastSibling();
+            RectTransform parentRt = _rt.parent as RectTransform;
+            if (parentRt != null)
+            {
+                Vector2 localPt;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, eventData.position, eventData.pressEventCamera, out localPt))
+                {
+                    _dragOffset = (Vector2)_rt.localPosition - localPt;
+                }
+            }
+            _rt.localScale = new Vector3(1.06f, 1.06f, 1f);
+            // Suppress Button click when dragging meaningfully
+            eventData.eligibleForClick = false;
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (!_dragging || _rt == null) return;
+            RectTransform parentRt = _rt.parent as RectTransform;
+            if (parentRt != null)
+            {
+                Vector2 localPt;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, eventData.position, eventData.pressEventCamera, out localPt))
+                {
+                    _rt.localPosition = new Vector3(localPt.x + _dragOffset.x, localPt.y + _dragOffset.y, _originLocalPos.z);
+                }
+            }
+            bool over = IsOverDropTarget(eventData);
+            if (over != _hovering)
+            {
+                _hovering = over;
+                if (OnHoverTargetChanged != null) OnHoverTargetChanged(_hovering);
+            }
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            bool over = IsOverDropTarget(eventData);
+            if (_hovering)
+            {
+                _hovering = false;
+                if (OnHoverTargetChanged != null) OnHoverTargetChanged(false);
+            }
+            _rt.localScale = Vector3.one;
+            _rt.localPosition = _originLocalPos;
+            _rt.SetSiblingIndex(_originSibling);
+            _originCaptured = false;
+            _returning = false;
+            if (over && OnDroppedOnTarget != null)
+            {
+                OnDroppedOnTarget();
+            }
+        }
+
+        public void ResetOrigin()
+        {
+            if (_rt != null && _originCaptured)
+            {
+                _rt.localPosition = _originLocalPos;
+                _rt.localScale = Vector3.one;
+            }
+            _dragging = false;
+            _returning = false;
+            _hovering = false;
+            _originCaptured = false;
+        }
+
+        private bool IsOverDropTarget(PointerEventData eventData)
+        {
+            if (DropTarget == null || !DropTarget.gameObject.activeInHierarchy) return false;
+            // Generous hit padding for toddlers (80 px)
+            Vector2 localPt;
+            Camera cam = (_canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? _canvas.worldCamera : null;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(DropTarget, eventData.position, cam, out localPt)) return false;
+            Rect r = DropTarget.rect;
+            r.xMin -= 80f; r.xMax += 80f; r.yMin -= 80f; r.yMax += 80f;
+            return r.Contains(localPt);
+        }
+
+        private void Update()
+        {
+            if (!_returning || _rt == null) return;
+            _rt.localPosition = Vector3.Lerp(_rt.localPosition, _originLocalPos, Mathf.Clamp01(Time.unscaledDeltaTime * 18f));
+            if ((_rt.localPosition - _originLocalPos).sqrMagnitude < 1f)
+            {
+                _rt.localPosition = _originLocalPos;
+                _returning = false;
+            }
         }
     }
 
@@ -877,6 +1011,28 @@ namespace Eirania.UI
             slider.targetGraphic = handle;
             slider.value = value;
             return slider;
+        }
+
+        private static readonly Dictionary<string, Sprite> _iconCache = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Loads a PNG icon from Resources/Icons/{iconName} as a Sprite (works regardless of TextureImporter mode).
+        /// </summary>
+        public static Sprite LoadIconSprite(string iconName)
+        {
+            if (string.IsNullOrEmpty(iconName)) return null;
+            Sprite cached;
+            if (_iconCache.TryGetValue(iconName, out cached)) return cached;
+            Texture2D tex = Resources.Load<Texture2D>("Icons/" + iconName);
+            if (tex == null)
+            {
+                _iconCache[iconName] = null;
+                return null;
+            }
+            Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            sp.name = "Spr_" + iconName;
+            _iconCache[iconName] = sp;
+            return sp;
         }
 
         public static void StretchFull(RectTransform rt, float padX = 0f, float padY = 0f)

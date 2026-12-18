@@ -18,6 +18,7 @@ namespace Eirania.App
         private AudioSource _voSource;
         private AudioSource _sfxSource;
         private AudioSource _bgmSource;
+        private AudioSource _ambSource;
 
         private AudioClip _sfxTap;
         private AudioClip _sfxPrompt;
@@ -25,6 +26,7 @@ namespace Eirania.App
         private AudioClip _sfxGentle;
         private AudioClip _sfxCelebrate;
         private AudioClip _bgmW01;
+        private AudioClip _ambW01;
 
         private readonly Dictionary<string, AudioClip> _voCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
         private float _voiceEndTime = -1f;
@@ -62,6 +64,9 @@ namespace Eirania.App
             _bgmSource = gameObject.AddComponent<AudioSource>();
             ConfigureSource(_bgmSource, true);
 
+            _ambSource = gameObject.AddComponent<AudioSource>();
+            ConfigureSource(_ambSource, true);
+
             if (Application.isPlaying)
             {
                 _sfxTap = Resources.Load<AudioClip>("Audio/SFX/sfx_tap") ?? CreateToneClip("TapChime", 680f, 0.08f);
@@ -70,6 +75,7 @@ namespace Eirania.App
                 _sfxGentle = Resources.Load<AudioClip>("Audio/SFX/sfx_gentle_retry") ?? CreateToneClip("GentleChime", 392.00f, 0.16f);
                 _sfxCelebrate = Resources.Load<AudioClip>("Audio/SFX/sfx_celebrate") ?? CreateToneClip("CelebrateChime", 783.99f, 0.45f);
                 _bgmW01 = Resources.Load<AudioClip>("Audio/BGM/bgm_w01_letter_forest");
+                _ambW01 = Resources.Load<AudioClip>("Audio/BGM/amb_w01_forest_breeze");
             }
             ApplyVolumes();
         }
@@ -106,24 +112,41 @@ namespace Eirania.App
             ApplyVolumes();
         }
 
+        public void GetVolumes(out float master, out float vo, out float bgm, out float sfx)
+        {
+            master = _masterVol;
+            vo = _voVol;
+            bgm = _bgmVol;
+            sfx = _sfxVol;
+        }
+
         private void ApplyVolumes()
         {
             if (_voSource != null) _voSource.volume = _masterVol * _voVol;
             if (_sfxSource != null) _sfxSource.volume = _masterVol * _sfxVol;
             if (_bgmSource != null) _bgmSource.volume = _masterVol * _bgmVol * _bgmDuckFactor;
+            if (_ambSource != null) _ambSource.volume = _masterVol * _bgmVol * 0.65f * Mathf.Lerp(0.55f, 1.0f, _bgmDuckFactor);
         }
 
         public void StartBgm()
         {
-            if (_bgmSource == null || _bgmW01 == null) return;
-            if (_bgmSource.clip != _bgmW01) _bgmSource.clip = _bgmW01;
-            if (!_bgmSource.isPlaying) _bgmSource.Play();
+            if (_bgmSource != null && _bgmW01 != null)
+            {
+                if (_bgmSource.clip != _bgmW01) _bgmSource.clip = _bgmW01;
+                if (!_bgmSource.isPlaying) _bgmSource.Play();
+            }
+            if (_ambSource != null && _ambW01 != null)
+            {
+                if (_ambSource.clip != _ambW01) _ambSource.clip = _ambW01;
+                if (!_ambSource.isPlaying) _ambSource.Play();
+            }
             ApplyVolumes();
         }
 
         public void StopBgm()
         {
             if (_bgmSource != null && _bgmSource.isPlaying) _bgmSource.Stop();
+            if (_ambSource != null && _ambSource.isPlaying) _ambSource.Stop();
         }
 
         public AudioClip LoadOfflineVoClip(string clipKey)
@@ -227,6 +250,7 @@ namespace Eirania.App
             {
                 _bgmDuckFactor = Mathf.MoveTowards(_bgmDuckFactor, targetDuck, Time.unscaledDeltaTime * 3.5f);
                 if (_bgmSource != null) _bgmSource.volume = _masterVol * _bgmVol * _bgmDuckFactor;
+                if (_ambSource != null) _ambSource.volume = _masterVol * _bgmVol * 0.65f * Mathf.Lerp(0.55f, 1.0f, _bgmDuckFactor);
             }
         }
 

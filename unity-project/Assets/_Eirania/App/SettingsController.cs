@@ -31,6 +31,11 @@ namespace Eirania.App
         private Text _limitLabelText;
         private Text _storageBackendText;
         private Slider _limitSlider;
+        private Text _playTimeText;
+        private Image _playTimeFill;
+        private Slider _voSlider;
+        private Slider _bgmSlider;
+        private Slider _sfxSlider;
 
         private Transform _profileListRoot;
         private readonly Dictionary<LanguageMode, Image> _modeBtnBg = new Dictionary<LanguageMode, Image>();
@@ -272,27 +277,90 @@ namespace Eirania.App
             }
 
             // Progress & Daily Time Limit
-            Image progCard = UiFactory.CreatePanel(col.transform, "ProgressCard", EiraniaTheme.WarmCard);
-            UiFactory.EnsureLayout(progCard.gameObject, 240f);
+            Image progCard = UiFactory.CreateStoryCard(col.transform, "ProgressCard", EiraniaTheme.CardCream, EiraniaTheme.SunGold, 8f);
+            UiFactory.EnsureLayout(progCard.gameObject, 285f);
             VerticalLayoutGroup gv = progCard.gameObject.AddComponent<VerticalLayoutGroup>();
-            gv.padding = new RectOffset(22, 22, 16, 16);
-            gv.spacing = 12f;
+            gv.padding = new RectOffset(22, 22, 14, 14);
+            gv.spacing = 8f;
             gv.childControlWidth = true;
             gv.childControlHeight = true;
             gv.childForceExpandWidth = true;
+            gv.childForceExpandHeight = false;
 
-            _progressSectionText = UiFactory.CreateText(progCard.transform, "Title", string.Empty, 28, EiraniaTheme.DeepNavy, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiFactory.EnsureLayout(_progressSectionText.gameObject, 40f);
+            _progressSectionText = UiFactory.CreateText(progCard.transform, "Title", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiFactory.EnsureLayout(_progressSectionText.gameObject, 34f);
 
-            _progressSummaryText = UiFactory.CreateText(progCard.transform, "Summary", string.Empty, 24, EiraniaTheme.DeepNavy, TextAnchor.MiddleLeft);
-            UiFactory.EnsureLayout(_progressSummaryText.gameObject, 78f);
+            _progressSummaryText = UiFactory.CreateText(progCard.transform, "Summary", string.Empty, 22, EiraniaTheme.DeepNavy, TextAnchor.MiddleLeft);
+            UiFactory.EnsureLayout(_progressSummaryText.gameObject, 64f);
 
-            _limitLabelText = UiFactory.CreateText(progCard.transform, "LimitLabel", string.Empty, 24, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiFactory.EnsureLayout(_limitLabelText.gameObject, 34f);
+            // Today's play-duration visual bar (MM:SS / limit:00)
+            GameObject ptRow = new GameObject("PlayTimeRow");
+            ptRow.transform.SetParent(progCard.transform, false);
+            HorizontalLayoutGroup pth = ptRow.AddComponent<HorizontalLayoutGroup>();
+            pth.spacing = 12f;
+            pth.childAlignment = TextAnchor.MiddleCenter;
+            pth.childControlWidth = true;
+            pth.childControlHeight = true;
+            pth.childForceExpandWidth = false;
+            UiFactory.EnsureLayout(ptRow, 28f);
+
+            Image ptBg = UiFactory.CreatePillBadge(ptRow.transform, "PlayTimeBg", EiraniaTheme.LockedCard);
+            UiFactory.EnsureLayout(ptBg.gameObject, 22f, 200f, 1f);
+            _playTimeFill = UiFactory.CreatePillBadge(ptBg.transform, "Fill", EiraniaTheme.MeadowGreen);
+            _playTimeFill.rectTransform.anchorMin = Vector2.zero;
+            _playTimeFill.rectTransform.anchorMax = new Vector2(0.05f, 1f);
+            _playTimeFill.rectTransform.offsetMin = Vector2.zero;
+            _playTimeFill.rectTransform.offsetMax = Vector2.zero;
+
+            _playTimeText = UiFactory.CreateText(ptRow.transform, "PlayTimeValue", "00:00 / 30:00", 20, EiraniaTheme.DeepNavy, TextAnchor.MiddleRight, FontStyle.Bold);
+            UiFactory.EnsureLayout(_playTimeText.gameObject, 26f, 155f);
+
+            _limitLabelText = UiFactory.CreateText(progCard.transform, "LimitLabel", string.Empty, 22, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiFactory.EnsureLayout(_limitLabelText.gameObject, 28f);
 
             _limitSlider = UiFactory.CreateSlider(progCard.transform, "LimitSlider", 5f, 180f, 30f, true);
-            UiFactory.EnsureLayout(_limitSlider.gameObject, 48f);
+            UiFactory.EnsureLayout(_limitSlider.gameObject, 40f);
             _limitSlider.onValueChanged.AddListener(HandleDailyLimitChanged);
+
+            // Compact inline audio mixer row (VO / BGM / SFX)
+            GameObject mixRow = new GameObject("AudioMixRow");
+            mixRow.transform.SetParent(progCard.transform, false);
+            HorizontalLayoutGroup mxh = mixRow.AddComponent<HorizontalLayoutGroup>();
+            mxh.spacing = 12f;
+            mxh.childAlignment = TextAnchor.MiddleCenter;
+            mxh.childControlWidth = true;
+            mxh.childControlHeight = true;
+            mxh.childForceExpandWidth = true;
+            UiFactory.EnsureLayout(mixRow, 42f);
+
+            _voSlider = BuildMiniVolumeSlider(mixRow.transform, "VO");
+            _bgmSlider = BuildMiniVolumeSlider(mixRow.transform, "BGM");
+            _sfxSlider = BuildMiniVolumeSlider(mixRow.transform, "SFX");
+        }
+
+        private Slider BuildMiniVolumeSlider(Transform parent, string tag)
+        {
+            GameObject cell = new GameObject("Mix_" + tag);
+            cell.transform.SetParent(parent, false);
+            HorizontalLayoutGroup ch = cell.AddComponent<HorizontalLayoutGroup>();
+            ch.spacing = 6f;
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.childControlWidth = true;
+            ch.childControlHeight = true;
+            ch.childForceExpandWidth = false;
+
+            Text lbl = UiFactory.CreateText(cell.transform, "Label", tag, 18, EiraniaTheme.DeepNavy, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiFactory.EnsureLayout(lbl.gameObject, 34f, 52f);
+            Slider sl = UiFactory.CreateSlider(cell.transform, "Slider", 0f, 1f, 0.8f, false);
+            UiFactory.EnsureLayout(sl.gameObject, 38f, 120f, 1f);
+            sl.onValueChanged.AddListener(delegate { HandleVolumeChanged(); });
+            return sl;
+        }
+
+        private void HandleVolumeChanged()
+        {
+            if (_ctx == null || _ctx.Audio == null || _voSlider == null || _bgmSlider == null || _sfxSlider == null) return;
+            _ctx.Audio.SetVolumes(1.0f, _voSlider.value, _bgmSlider.value, _sfxSlider.value, true);
         }
 
         private void RebuildProfileButtons()
@@ -443,6 +511,25 @@ namespace Eirania.App
             Dictionary<string, string> lt = new Dictionary<string, string>();
             lt["minutes"] = p.DailyLimitMinutes.ToString(CultureInfo.InvariantCulture);
             _limitLabelText.text = _ctx.LF("parent_dash.daily_limit_label", lt);
+
+            if (_playTimeText != null && _playTimeFill != null)
+            {
+                float played = _ctx.TodayPlaySeconds;
+                float limitSec = Mathf.Max(60f, p.DailyLimitMinutes * 60f);
+                float ratio = Mathf.Clamp01(played / limitSec);
+                _playTimeFill.rectTransform.anchorMax = new Vector2(Mathf.Max(0.03f, ratio), 1f);
+                _playTimeFill.color = ratio >= 0.90f ? EiraniaTheme.SunGold : EiraniaTheme.MeadowGreen;
+                _playTimeText.text = AppContext.FormatPlayDuration(played) + " / " + AppContext.FormatPlayDuration(limitSec);
+            }
+
+            if (_ctx.Audio != null && _voSlider != null && _bgmSlider != null && _sfxSlider != null)
+            {
+                float m, vo, bgm, sfx;
+                _ctx.Audio.GetVolumes(out m, out vo, out bgm, out sfx);
+                _voSlider.SetValueWithoutNotify(vo);
+                _bgmSlider.SetValueWithoutNotify(bgm);
+                _sfxSlider.SetValueWithoutNotify(sfx);
+            }
 
             Dictionary<string, string> bt = new Dictionary<string, string>();
             bt["backend"] = _ctx.StorageBackendName;
