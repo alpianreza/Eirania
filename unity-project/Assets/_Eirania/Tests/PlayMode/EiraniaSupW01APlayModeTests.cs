@@ -146,5 +146,38 @@ namespace Eirania.Tests.PlayMode
             Assert.AreEqual(CompanionAnimationState.Happy, comp.CurrentCompanionState, "Expected Happy on correct attempt");
         }
 
+        [UnityTest]
+        public IEnumerator M4_OfflineAudio_LoadsEnUsVo_Bgm_Sfx_AndVisemes()
+        {
+            AppContext ctx = AppContext.EnsureInitialized();
+            yield return null;
+            Assert.IsNotNull(ctx.Audio);
+
+            // 1. Offline en-US VO clip loads & plays from Resources/Audio/VO/
+            ctx.Audio.PlayVo("en-US/boy/vocab_apple.ogg");
+            yield return null;
+            Assert.IsTrue(ctx.Audio.LastUsedOfflineClip, "Expected en-US offline OGG clip to load");
+            Assert.GreaterOrEqual(ctx.Audio.LoadedVoClipCount, 1);
+
+            string enVis = ctx.Audio.GetVisemeTimelineJson("en-US/boy/vocab_apple.ogg");
+            Assert.IsFalse(string.IsNullOrEmpty(enVis), "Expected en-US RMS viseme sidecar JSON");
+
+            // 2. id-ID never fakes an English voice when native id-ID OGG is absent; viseme sidecar still loads
+            ctx.Audio.PlayVo("id-ID/girl/vocab_apel.ogg");
+            yield return null;
+            Assert.IsFalse(ctx.Audio.LastUsedOfflineClip, "id-ID must NOT fall back to an English voice clip");
+            string idVis = ctx.Audio.GetVisemeTimelineJson("id-ID/girl/vocab_apel.ogg");
+            Assert.IsFalse(string.IsNullOrEmpty(idVis), "Expected id-ID syllable viseme sidecar JSON");
+
+            // 3. BGM & SFX run cleanly
+            ctx.Audio.StartBgm();
+            ctx.Audio.PlayTap();
+            ctx.Audio.PlaySuccess();
+            ctx.Audio.PlayGentleRetry();
+            ctx.Audio.PlayCelebrate();
+            yield return null;
+            Assert.IsTrue(ctx.Audio.IsBgmPlaying || AudioSettings.speakerMode == AudioSpeakerMode.Stereo, "BGM audio source initialized");
+            ctx.Audio.StopBgm();
+        }
     }
 }

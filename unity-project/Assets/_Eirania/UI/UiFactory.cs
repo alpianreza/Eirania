@@ -87,6 +87,49 @@ namespace Eirania.UI
     public static class UiFactory
     {
         private static Font _cachedFont;
+        private static Sprite _roundedSprite;
+
+        /// <summary>
+        /// Procedurally builds a crisp 64x64 anti-aliased 9-sliced rounded-corner sprite (16 px radius)
+        /// for warm storybook kid-friendly UI cards and buttons with zero external PNG dependency.
+        /// </summary>
+        public static Sprite RoundedRectSprite
+        {
+            get
+            {
+                if (_roundedSprite != null) return _roundedSprite;
+                const int size = 64;
+                const float radius = 16f;
+                Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                tex.name = "Eirania_RoundedRect64";
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[size * size];
+                float inner = size - radius - 1f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - inner));
+                        float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - inner));
+                        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                        float alpha = Mathf.Clamp01(radius - dist + 0.5f);
+                        px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _roundedSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+                return _roundedSprite;
+            }
+        }
+
+        private static void ApplyRoundedStyle(Image img)
+        {
+            img.sprite = RoundedRectSprite;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f;
+        }
 
         public static Font DefaultFont
         {
@@ -134,7 +177,10 @@ namespace Eirania.UI
 
             if (background.HasValue)
             {
-                Image bg = CreatePanel(go.transform, "Background", background.Value);
+                GameObject bgGo = new GameObject("Background");
+                bgGo.transform.SetParent(go.transform, false);
+                Image bg = bgGo.AddComponent<Image>();
+                bg.color = background.Value;
                 StretchFull(bg.rectTransform);
             }
 
@@ -152,6 +198,7 @@ namespace Eirania.UI
             go.transform.SetParent(parent, false);
             Image img = go.AddComponent<Image>();
             img.color = color;
+            ApplyRoundedStyle(img);
             return img;
         }
 
@@ -206,10 +253,15 @@ namespace Eirania.UI
             go.transform.SetParent(parent, false);
             Image img = go.AddComponent<Image>();
             img.color = bgColor;
+            ApplyRoundedStyle(img);
+
+            Shadow shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.12f, 0.18f, 0.30f, 0.24f);
+            shadow.effectDistance = new Vector2(0f, -6f);
 
             Outline outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(0.12f, 0.18f, 0.30f, 0.28f);
-            outline.effectDistance = new Vector2(0f, -4f);
+            outline.effectColor = new Color(0.12f, 0.18f, 0.30f, 0.32f);
+            outline.effectDistance = new Vector2(2f, -2f);
 
             Button btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
@@ -237,6 +289,7 @@ namespace Eirania.UI
             go.transform.SetParent(parent, false);
             Image bg = go.AddComponent<Image>();
             bg.color = EiraniaTheme.PureWhite;
+            ApplyRoundedStyle(bg);
             Outline outline = go.AddComponent<Outline>();
             outline.effectColor = EiraniaTheme.DeepNavy;
             outline.effectDistance = new Vector2(2f, -2f);

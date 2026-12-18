@@ -94,6 +94,7 @@ namespace Eirania.App
             BuildGreyboxClearing3D();
             BuildUi();
             ShowClearingEntry();
+            if (_ctx.Audio != null) _ctx.Audio.StartBgm();
         }
 
         private void OnDestroy()
@@ -154,6 +155,10 @@ namespace Eirania.App
                     tree.transform.localPosition = treePos[i];
                     tree.transform.localRotation = Quaternion.Euler(0f, treeYaw[i], 0f);
                     tree.transform.localScale = Vector3.one * treeScale[i];
+                    AmbientPropMotion sway = tree.AddComponent<AmbientPropMotion>();
+                    sway.SwayDegrees = 1.25f;
+                    sway.SwaySpeed = 0.72f + i * 0.08f;
+                    sway.PhaseOffset = i * 1.3f;
                     _activeMagicalTreeCount++;
                     continue;
                 }
@@ -215,6 +220,10 @@ namespace Eirania.App
                     g.transform.localRotation = Quaternion.Euler(0f, (i * 67f) % 360f, 0f);
                     float sc = 0.85f + (i % 4) * 0.14f;
                     g.transform.localScale = Vector3.one * sc;
+                    AmbientPropMotion sw = g.AddComponent<AmbientPropMotion>();
+                    sw.SwayDegrees = 3.0f;
+                    sw.SwaySpeed = 1.45f + (i % 3) * 0.25f;
+                    sw.PhaseOffset = i * 0.9f;
                     _activeGroundPropCount++;
                 }
             }
@@ -267,10 +276,19 @@ namespace Eirania.App
 
         private void HandleVoiceStarted(string clipKey, float durationSec)
         {
+            string visJson = _ctx != null && _ctx.Audio != null ? _ctx.Audio.GetVisemeTimelineJson(clipKey) : null;
             if (_avatarView != null) _avatarView.SetTalking(true);
-            if (_avatarLipSync != null) _avatarLipSync.BeginSpeech(clipKey, durationSec);
+            if (_avatarLipSync != null)
+            {
+                _avatarLipSync.LoadVisemeTimelineJson(visJson);
+                _avatarLipSync.BeginSpeech(clipKey, durationSec);
+            }
             if (_companionView != null) _companionView.SetTalking(true);
-            if (_companionLipSync != null) _companionLipSync.BeginSpeech(clipKey, durationSec);
+            if (_companionLipSync != null)
+            {
+                _companionLipSync.LoadVisemeTimelineJson(visJson);
+                _companionLipSync.BeginSpeech(clipKey, durationSec);
+            }
         }
 
         private void HandleVoiceEnded()
@@ -657,6 +675,7 @@ namespace Eirania.App
             {
                 _ctx.Flow.CompleteMiniGameToCelebration();
             }
+            if (_ctx.Audio != null) _ctx.Audio.PlayCelebrate();
             if (_avatarView != null) _avatarView.PlayCelebrating();
             if (_companionView != null) _companionView.PlayCelebrating();
             _clearingPanel.SetActive(false);

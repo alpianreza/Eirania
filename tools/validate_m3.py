@@ -51,7 +51,7 @@ def check_contracts():
 
 
 def check_blender_and_colab():
-    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py", "build_sup_w01_a_mcp.py", "build_sup_w01_a_bpy.py", "build_w01_props_mcp.py")
+    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py", "build_sup_w01_a_mcp.py", "build_sup_w01_a_bpy.py", "build_w01_props_mcp.py", "polish_m4_textures.py")
     for fn in scripts:
         p = ROOT / "tools" / "blender" / fn
         assert p.exists(), f"Missing {p}"
