@@ -20,6 +20,11 @@ namespace Eirania.App
     {
         [SerializeField] private GameObject _companionPrefab;
         [SerializeField] private GameObject _magicalTreePrefab;
+        [SerializeField] private GameObject _stumpPrefab;
+        [SerializeField] private GameObject _grassTuftPrefab;
+        [SerializeField] private GameObject _lowRockAPrefab;
+        [SerializeField] private GameObject _lowRockBPrefab;
+        [SerializeField] private Material _groundMaterial;
 
         private AppContext _ctx;
         private GameObject _avatarInstance;
@@ -29,12 +34,14 @@ namespace Eirania.App
         private ICharacterAvatarView _companionView;
         private LipSyncDriver _companionLipSync;
         private int _activeMagicalTreeCount;
+        private int _activeGroundPropCount;
         private bool _roundStarted;
 
         public ICharacterAvatarView ActiveAvatarView { get { return _avatarView; } }
         public CompanionAvatarDriver ActiveCompanion { get { return _companionDriver; } }
         public ICharacterAvatarView ActiveCompanionView { get { return _companionView; } }
         public int ActiveMagicalTreeCount { get { return _activeMagicalTreeCount; } }
+        public int ActiveGroundPropCount { get { return _activeGroundPropCount; } }
         private bool _isAdvancing;
         private bool _isCelebration;
         private readonly List<string> _unlockedThisRound = new List<string>();
@@ -115,14 +122,16 @@ namespace Eirania.App
 
             GameObject env = new GameObject("W01_GreyboxClearing");
 
-            // Ground plane
+            // Ground plane with M4 painterly sunlit meadow material when wired
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ground.name = "ClearingGround";
             ground.transform.SetParent(env.transform, false);
             ground.transform.localPosition = new Vector3(0f, -0.15f, 0f);
             ground.transform.localScale = new Vector3(14f, 0.15f, 14f);
             StripCollider(ground);
-            GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
+            Renderer gr = ground.GetComponent<Renderer>();
+            if (_groundMaterial != null && gr != null) gr.sharedMaterial = _groundMaterial;
+            else GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
 
             // Clearing trees: instantiate Magical Tree v3 LOD0-LOD2 when wired, otherwise keep greybox fallback
             _activeMagicalTreeCount = 0;
@@ -168,14 +177,67 @@ namespace Eirania.App
                 GreyboxAvatarFactory.ApplyColor(crown, EiraniaTheme.ForestTree);
             }
 
-            // Glowing golden stump marker (Unity cylinder top sits at y = 0.25 + 0.25 = 0.50 m)
-            GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            stump.name = "LetterStump";
-            stump.transform.SetParent(env.transform, false);
-            stump.transform.localPosition = new Vector3(1.4f, 0.25f, 0.8f);
-            stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
-            StripCollider(stump);
-            GreyboxAvatarFactory.ApplyColor(stump, EiraniaTheme.SunGold);
+            // M3/M4 Ground props: PROP_W01_LETTER_STUMP + 12 grass tufts + 6 low mossy rocks
+            _activeGroundPropCount = 0;
+            if (_stumpPrefab != null)
+            {
+                GameObject stump = Instantiate(_stumpPrefab, env.transform);
+                stump.name = "LetterStump";
+                stump.transform.localPosition = new Vector3(1.4f, 0f, 0.8f);
+                stump.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
+                _activeGroundPropCount++;
+            }
+            else
+            {
+                GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                stump.name = "LetterStump";
+                stump.transform.SetParent(env.transform, false);
+                stump.transform.localPosition = new Vector3(1.4f, 0.25f, 0.8f);
+                stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
+                StripCollider(stump);
+                GreyboxAvatarFactory.ApplyColor(stump, EiraniaTheme.SunGold);
+            }
+
+            if (_grassTuftPrefab != null)
+            {
+                Vector3[] grassPos = new Vector3[]
+                {
+                    new Vector3(-3.3f, 0f, 1.4f), new Vector3(-3.8f, 0f, 2.9f), new Vector3(-1.8f, 0f, 2.9f),
+                    new Vector3(-0.9f, 0f, 3.6f), new Vector3(0.8f, 0f, 3.4f),  new Vector3(2.1f, 0f, 2.7f),
+                    new Vector3(3.5f, 0f, 2.5f),  new Vector3(3.9f, 0f, 1.1f),  new Vector3(2.2f, 0f, 0.4f),
+                    new Vector3(0.6f, 0f, 1.3f),  new Vector3(-1.3f, 0f, 1.4f), new Vector3(-3.1f, 0f, -0.3f)
+                };
+                for (int i = 0; i < grassPos.Length; i++)
+                {
+                    GameObject g = Instantiate(_grassTuftPrefab, env.transform);
+                    g.name = "GrassTuft_" + i;
+                    g.transform.localPosition = grassPos[i];
+                    g.transform.localRotation = Quaternion.Euler(0f, (i * 67f) % 360f, 0f);
+                    float sc = 0.85f + (i % 4) * 0.14f;
+                    g.transform.localScale = Vector3.one * sc;
+                    _activeGroundPropCount++;
+                }
+            }
+
+            if (_lowRockAPrefab != null || _lowRockBPrefab != null)
+            {
+                Vector3[] rockPos = new Vector3[]
+                {
+                    new Vector3(-3.5f, 0f, 1.9f), new Vector3(-1.5f, 0f, 3.4f), new Vector3(1.2f, 0f, 3.8f),
+                    new Vector3(3.4f, 0f, 2.1f),  new Vector3(2.4f, 0f, 1.0f),  new Vector3(-3.4f, 0f, 0.4f)
+                };
+                for (int i = 0; i < rockPos.Length; i++)
+                {
+                    GameObject src = (i % 2 == 0) ? (_lowRockAPrefab ?? _lowRockBPrefab) : (_lowRockBPrefab ?? _lowRockAPrefab);
+                    GameObject rk = Instantiate(src, env.transform);
+                    rk.name = "LowRock_" + i;
+                    rk.transform.localPosition = rockPos[i];
+                    rk.transform.localRotation = Quaternion.Euler(0f, (i * 83f) % 360f, 0f);
+                    float sc = 0.85f + (i % 3) * 0.16f;
+                    rk.transform.localScale = Vector3.one * sc;
+                    _activeGroundPropCount++;
+                }
+            }
 
             // Approved W01 supporting companion: Lenteru (SUP_W01_A) perched on top of LetterStump
             if (_companionPrefab != null)

@@ -51,7 +51,7 @@ def check_contracts():
 
 
 def check_blender_and_colab():
-    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py", "build_sup_w01_a_mcp.py", "build_sup_w01_a_bpy.py")
+    scripts = ("validate_eirania_rig.py", "export_eirania_fbx.py", "create_dummy_rig_fbx.py", "build_magical_tree_mcp.py", "build_magical_tree_bpy.py", "build_sup_w01_a_mcp.py", "build_sup_w01_a_bpy.py", "build_w01_props_mcp.py")
     for fn in scripts:
         p = ROOT / "tools" / "blender" / fn
         assert p.exists(), f"Missing {p}"
@@ -87,6 +87,8 @@ def check_assets_and_constraints():
                 rel = os.path.relpath(full, ROOT).replace("\\", "/")
                 if rel.startswith(("art-source/environments/w01_test/", "unity-project/Assets/_Eirania/Art/Environments/W01_Test/")):
                     exp_prop_models.append(rel)
+                elif rel.startswith(("art-source/environments/w01_props/", "unity-project/Assets/_Eirania/Art/Environments/W01_Props/")):
+                    pass  # Approved M3 W01 environment props (stump, grass, rocks)
                 elif rel.startswith(("art-source/supporting/sup_w01/", "unity-project/Assets/_Eirania/Art/Supporting/SUP_W01_A/")):
                     pass  # SUP_W01_A explicitly approved by user for 3D production
                 elif rel.startswith(("art-source/characters/", "art-source/supporting/", "unity-project/Assets/_Eirania/Art/Characters/", "unity-project/Assets/_Eirania/Art/Supporting/")):
@@ -125,12 +127,15 @@ def check_assets_and_constraints():
         for lk in re.findall(r"file:///([^\)\s#]+)", txt):
             assert Path(lk).exists(), f"Broken link in {d}: {lk}"
 
-    # Check Phase 2 tracked files untouched
+    # Check Phase 2 tracked files untouched (exclude M3/M4 active art-source/environments/w01_{test,props})
     gd = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", "docs/02-design-system", "art-source/characters", "art-source/concepts-indonesia", "art-source/design-system", "art-source/environments", "art-source/_archive"],
         cwd=ROOT, capture_output=True, text=True,
     )
-    p2_changed = [x for x in gd.stdout.splitlines() if x.strip()]
+    p2_changed = [
+        x for x in gd.stdout.splitlines()
+        if x.strip() and not x.startswith(("art-source/environments/w01_test/", "art-source/environments/w01_props/"))
+    ]
     assert not p2_changed, f"Phase 2 modified: {p2_changed}"
     assert len(char_models) == 0, f"Unexpected character/supporting 3D model files (D1/D4 HOLD): {char_models}"
     assert len(other_models) == 0, f"Unexpected 3D model files outside W01_Test: {other_models}"

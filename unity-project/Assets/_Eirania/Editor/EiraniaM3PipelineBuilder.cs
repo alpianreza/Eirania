@@ -27,6 +27,9 @@ namespace Eirania.Editor
         public const string SupW01ASkFbxPath = SupW01ADir + "/SK_SUP_W01_A.fbx";
         public const string SupW01AControllerPath = SupW01ADir + "/AC_SUP_W01_A.controller";
         public const string SupW01APrefabPath = SupW01ADir + "/PF_SUP_W01_A.prefab";
+        public const string W01PropsDir = "Assets/_Eirania/Art/Environments/W01_Props";
+        public const string W01PropsTexDir = W01PropsDir + "/Textures";
+        public const string W01PropsMatDir = W01PropsDir + "/Materials";
 
         [MenuItem("EIRANIA/Build M3 Shared Animator Controller")]
         public static void BuildSharedAnimatorController()
@@ -641,36 +644,136 @@ namespace Eirania.Editor
         }
 
         /// <summary>
-        /// Wires the approved Lenteru (PF_SUP_W01_A) companion prefab and Magical Tree v3 FBX
-        /// into W01_LetterForest.unity via serialized prefab references (bundled cleanly on Android
-        /// without duplicating binary assets into Resources/), then optionally captures a DX11 preview
+        /// Configures shared URP Mobile materials for the 4 M3 W01 ground props
+        /// (PROP_W01_LETTER_STUMP, GRASS_TUFT, LOW_ROCK_A, LOW_ROCK_B) and painterly clearing floor,
+        /// remaps FBX embedded materials, and validates each prop against mobile budgets.
+        /// </summary>
+        public static void SetupAndValidateW01Props()
+        {
+            string albPath = W01PropsTexDir + "/T_PROP_W01_Props_Albedo.png";
+            string aoPath = W01PropsTexDir + "/T_PROP_W01_Props_AO.png";
+            string gndPath = W01PropsTexDir + "/T_W01_Clearing_Ground.png";
+            foreach (string tp in new string[] { albPath, aoPath, gndPath })
+            {
+                AssetDatabase.ImportAsset(tp, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                TextureImporter ti = AssetImporter.GetAtPath(tp) as TextureImporter;
+                if (ti != null)
+                {
+                    bool wantSrgb = !tp.EndsWith("_AO.png", StringComparison.OrdinalIgnoreCase);
+                    if (ti.sRGBTexture != wantSrgb || ti.maxTextureSize != 512)
+                    {
+                        ti.sRGBTexture = wantSrgb;
+                        ti.maxTextureSize = 512;
+                        ti.SaveAndReimport();
+                    }
+                }
+            }
+
+            // Reimport M4-polished Lenteru & Tree albedo textures so Unity picks up updates immediately
+            AssetDatabase.ImportAsset(SupW01ADir + "/Textures/T_SUP_W01_A_Albedo.png", ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            AssetDatabase.ImportAsset(MagicalTreeTexDir + "/T_PROP_W01_Tree_Albedo.png", ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) throw new InvalidOperationException("URP/Lit shader not found");
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", W01PropsMatDir));
+
+            string matAtlasPath = W01PropsMatDir + "/M_W01_Props_Atlas.mat";
+            Material mAtlas = AssetDatabase.LoadAssetAtPath<Material>(matAtlasPath) ?? new Material(urpLit);
+            if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(mAtlas))) AssetDatabase.CreateAsset(mAtlas, matAtlasPath);
+            mAtlas.shader = urpLit;
+            mAtlas.SetColor("_BaseColor", Color.white);
+            mAtlas.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(albPath));
+            Texture2D texAo = AssetDatabase.LoadAssetAtPath<Texture2D>(aoPath);
+            if (texAo != null) { mAtlas.SetTexture("_OcclusionMap", texAo); mAtlas.SetFloat("_OcclusionStrength", 0.30f); }
+            mAtlas.SetFloat("_Metallic", 0f);
+            mAtlas.SetFloat("_Smoothness", 0.22f);
+            EditorUtility.SetDirty(mAtlas);
+
+            string matGlowPath = W01PropsMatDir + "/M_W01_Props_Glow.mat";
+            Material mGlow = AssetDatabase.LoadAssetAtPath<Material>(matGlowPath) ?? new Material(urpLit);
+            if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(mGlow))) AssetDatabase.CreateAsset(mGlow, matGlowPath);
+            mGlow.shader = urpLit;
+            Color gold = new Color(1.0f, 0.82f, 0.28f, 1f);
+            mGlow.SetColor("_BaseColor", gold);
+            mGlow.EnableKeyword("_EMISSION");
+            mGlow.SetColor("_EmissionColor", gold * 1.45f);
+            mGlow.SetFloat("_Smoothness", 0.45f);
+            EditorUtility.SetDirty(mGlow);
+
+            string matGndPath = W01PropsMatDir + "/M_W01_Clearing_Ground.mat";
+            Material mGnd = AssetDatabase.LoadAssetAtPath<Material>(matGndPath) ?? new Material(urpLit);
+            if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(mGnd))) AssetDatabase.CreateAsset(mGnd, matGndPath);
+            mGnd.shader = urpLit;
+            mGnd.SetColor("_BaseColor", Color.white);
+            mGnd.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(gndPath));
+            mGnd.SetFloat("_Metallic", 0f);
+            mGnd.SetFloat("_Smoothness", 0.14f);
+            EditorUtility.SetDirty(mGnd);
+            AssetDatabase.SaveAssets();
+
+            var propSpecs = new (string name, int maxTris, int maxMats, float minH, float maxH)[]
+            {
+                ("PROP_W01_LETTER_STUMP", 1800, 2, 0.45f, 0.56f),
+                ("PROP_W01_GRASS_TUFT",   300,  1, 0.15f, 0.40f),
+                ("PROP_W01_LOW_ROCK_A",   400,  1, 0.15f, 0.45f),
+                ("PROP_W01_LOW_ROCK_B",   420,  1, 0.12f, 0.40f),
+            };
+            foreach (var sp in propSpecs)
+            {
+                string fbxPath = W01PropsDir + "/" + sp.name + ".fbx";
+                AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                ModelImporter imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                if (imp == null) throw new InvalidOperationException("Missing prop FBX: " + fbxPath);
+                imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_W01_Props_Atlas"), mAtlas);
+                if (sp.maxMats >= 2) imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "M_W01_Props_Glow"), mGlow);
+                imp.SaveAndReimport();
+
+                AssetValidationReport rep = EiraniaAssetValidator.ValidatePropAsset(fbxPath, sp.maxTris, sp.maxMats, sp.minH, sp.maxH, true);
+                if (!rep.Passed) throw new InvalidOperationException(sp.name + " validation FAILED: " + string.Join(" | ", rep.Errors.ToArray()));
+                Debug.Log(string.Format("[EIRANIA-W01-PROP] PASS {0} lod0={1} lod1={2} lod2={3} mats={4} h={5:0.000}m",
+                    sp.name, rep.TriangleCount, rep.Lod1TriangleCount, rep.Lod2TriangleCount, rep.MaterialCount, rep.BoundsHeightMeters));
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Sets up M3 props + M4 polished textures, wires all approved W01 assets into
+        /// W01_LetterForest.unity via serialized references, and optionally captures a DX11 preview
         /// when EIRANIA_W01_PREVIEW_OUT is set.
         /// </summary>
         [MenuItem("EIRANIA/Wire W01_LetterForest Approved 3D Assets")]
         public static void WireW01LetterForestAssets()
         {
+            SetupAndValidateW01Props();
             const string scenePath = "Assets/_Eirania/Scenes/W01_LetterForest.unity";
             GameObject compPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SupW01APrefabPath);
-            if (compPrefab == null) throw new InvalidOperationException("Missing companion prefab: " + SupW01APrefabPath);
             GameObject treePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MagicalTreeFbxAssetPath);
-            if (treePrefab == null) throw new InvalidOperationException("Missing tree asset: " + MagicalTreeFbxAssetPath);
+            GameObject stumpPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(W01PropsDir + "/PROP_W01_LETTER_STUMP.fbx");
+            GameObject grassPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(W01PropsDir + "/PROP_W01_GRASS_TUFT.fbx");
+            GameObject rockAPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(W01PropsDir + "/PROP_W01_LOW_ROCK_A.fbx");
+            GameObject rockBPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(W01PropsDir + "/PROP_W01_LOW_ROCK_B.fbx");
+            Material groundMat = AssetDatabase.LoadAssetAtPath<Material>(W01PropsMatDir + "/M_W01_Clearing_Ground.mat");
+            if (compPrefab == null || treePrefab == null || stumpPrefab == null || grassPrefab == null || rockAPrefab == null || rockBPrefab == null || groundMat == null)
+                throw new InvalidOperationException("One or more W01_LetterForest assets failed to load.");
 
             Scene sc = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             LetterForestSceneController ctrl = UnityEngine.Object.FindFirstObjectByType<LetterForestSceneController>();
             if (ctrl == null) throw new InvalidOperationException("LetterForestSceneController not found in " + scenePath);
 
             SerializedObject so = new SerializedObject(ctrl);
-            SerializedProperty pComp = so.FindProperty("_companionPrefab");
-            SerializedProperty pTree = so.FindProperty("_magicalTreePrefab");
-            if (pComp == null || pTree == null) throw new InvalidOperationException("Missing serialized prefab fields on LetterForestSceneController");
-            pComp.objectReferenceValue = compPrefab;
-            pTree.objectReferenceValue = treePrefab;
+            so.FindProperty("_companionPrefab").objectReferenceValue = compPrefab;
+            so.FindProperty("_magicalTreePrefab").objectReferenceValue = treePrefab;
+            so.FindProperty("_stumpPrefab").objectReferenceValue = stumpPrefab;
+            so.FindProperty("_grassTuftPrefab").objectReferenceValue = grassPrefab;
+            so.FindProperty("_lowRockAPrefab").objectReferenceValue = rockAPrefab;
+            so.FindProperty("_lowRockBPrefab").objectReferenceValue = rockBPrefab;
+            so.FindProperty("_groundMaterial").objectReferenceValue = groundMat;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(sc);
             if (!EditorSceneManager.SaveScene(sc)) throw new InvalidOperationException("Failed to save " + scenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[EIRANIA-W01-WIRE] PASS scene=" + scenePath + " companion=" + compPrefab.name + " tree=" + treePrefab.name);
+            Debug.Log("[EIRANIA-W01-WIRE] PASS scene=" + scenePath + " wired=7 assets (companion, tree, stump, grass, rockA, rockB, groundMat)");
 
             string previewOut = Environment.GetEnvironmentVariable("EIRANIA_W01_PREVIEW_OUT");
             if (string.IsNullOrEmpty(previewOut)) return;
@@ -688,7 +791,8 @@ namespace Eirania.Editor
                 ground.transform.position = new Vector3(0f, -0.15f, 0f);
                 ground.transform.localScale = new Vector3(14f, 0.15f, 14f);
                 Renderer gr = ground.GetComponent<Renderer>();
-                if (gr != null && unlit != null) { Material gm = new Material(unlit); gm.SetColor("_BaseColor", new Color(0.56f, 0.78f, 0.42f, 1f)); gr.sharedMaterial = gm; }
+                // Textured URP/Unlit preview floor avoids GT 610 CBuffer collapse while showing painted meadow
+                if (gr != null && unlit != null) { Material gm = new Material(unlit); gm.SetTexture("_BaseMap", groundMat.GetTexture("_BaseMap")); gm.SetColor("_BaseColor", Color.white); gr.sharedMaterial = gm; }
 
                 Vector3[] treePos = new Vector3[] { new Vector3(-4.2f, 0f, 2.2f), new Vector3(-2.6f, 0f, 3.8f), new Vector3(0f, 0f, 4.4f), new Vector3(2.8f, 0f, 3.6f), new Vector3(4.3f, 0f, 2.0f) };
                 float[] treeYaw = new float[] { 18f, 102f, 210f, 295f, 56f };
@@ -698,13 +802,30 @@ namespace Eirania.Editor
                     GameObject t = UnityEngine.Object.Instantiate(treePrefab, treePos[i], Quaternion.Euler(0f, treeYaw[i], 0f));
                     t.transform.localScale = Vector3.one * treeScale[i];
                 }
+                Vector3[] grassPos = new Vector3[]
+                {
+                    new Vector3(-3.3f, 0f, 1.4f), new Vector3(-3.8f, 0f, 2.9f), new Vector3(-1.8f, 0f, 2.9f),
+                    new Vector3(-0.9f, 0f, 3.6f), new Vector3(0.8f, 0f, 3.4f),  new Vector3(2.1f, 0f, 2.7f),
+                    new Vector3(3.5f, 0f, 2.5f),  new Vector3(3.9f, 0f, 1.1f),  new Vector3(2.2f, 0f, 0.4f),
+                    new Vector3(0.6f, 0f, 1.3f),  new Vector3(-1.3f, 0f, 1.4f), new Vector3(-3.1f, 0f, -0.3f)
+                };
+                for (int i = 0; i < grassPos.Length; i++)
+                {
+                    GameObject g = UnityEngine.Object.Instantiate(grassPrefab, grassPos[i], Quaternion.Euler(0f, (i * 67f) % 360f, 0f));
+                    g.transform.localScale = Vector3.one * (0.85f + (i % 4) * 0.14f);
+                }
+                Vector3[] rockPos = new Vector3[]
+                {
+                    new Vector3(-3.5f, 0f, 1.9f), new Vector3(-1.5f, 0f, 3.4f), new Vector3(1.2f, 0f, 3.8f),
+                    new Vector3(3.4f, 0f, 2.1f),  new Vector3(2.4f, 0f, 1.0f),  new Vector3(-3.4f, 0f, 0.4f)
+                };
+                for (int i = 0; i < rockPos.Length; i++)
+                {
+                    GameObject rk = UnityEngine.Object.Instantiate(i % 2 == 0 ? rockAPrefab : rockBPrefab, rockPos[i], Quaternion.Euler(0f, (i * 83f) % 360f, 0f));
+                    rk.transform.localScale = Vector3.one * (0.85f + (i % 3) * 0.16f);
+                }
 
-                GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                stump.transform.position = new Vector3(1.4f, 0.25f, 0.8f);
-                stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
-                Renderer sr = stump.GetComponent<Renderer>();
-                if (sr != null && unlit != null) { Material sm = new Material(unlit); sm.SetColor("_BaseColor", new Color(0.58f, 0.36f, 0.20f, 1f)); sr.sharedMaterial = sm; }
-
+                UnityEngine.Object.Instantiate(stumpPrefab, new Vector3(1.4f, 0f, 0.8f), Quaternion.Euler(0f, 22f, 0f));
                 UnityEngine.Object.Instantiate(compPrefab, new Vector3(1.4f, 0.50f, 0.8f), Quaternion.Euler(0f, 195f, 0f));
 
                 GameObject lightGo = new GameObject("KeyLight");
@@ -726,7 +847,7 @@ namespace Eirania.Editor
                 cam.nearClipPlane = 0.1f;
                 cam.farClipPlane = 50f;
                 camGo.transform.position = new Vector3(0.9f, 1.9f, -3.6f);
-                camGo.transform.LookAt(new Vector3(0.3f, 1.15f, 1.6f));
+                camGo.transform.LookAt(new Vector3(0.3f, 1.10f, 1.6f));
 
                 rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
                 cam.targetTexture = rt;

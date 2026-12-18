@@ -242,6 +242,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Eirania.App::Eirania.App.LetterForestSceneController
   _companionPrefab: {fileID: 8199991897759026875, guid: e3f05f774a4fe2b418e1dc4538e6350f, type: 3}
   _magicalTreePrefab: {fileID: 919132149155446097, guid: 6185420b1c1ba464f89ead09a1e851ab, type: 3}
+  _stumpPrefab: {fileID: 919132149155446097, guid: 580264e9853a95945933354c164cd317, type: 3}
+  _grassTuftPrefab: {fileID: 919132149155446097, guid: 809352d53d64a5644a1d2a241fdeff71, type: 3}
+  _lowRockAPrefab: {fileID: 919132149155446097, guid: 64bca0a2886aeb749950e43253d0b16b, type: 3}
+  _lowRockBPrefab: {fileID: 919132149155446097, guid: 7dd9fe67f5c82ee45bf45925b04d97f4, type: 3}
+  _groundMaterial: {fileID: 2100000, guid: 6459b78efa3c9b6438443bd7da5707a2, type: 2}
 --- !u!4 &1633597134
 Transform:
   m_ObjectHideFlags: 0

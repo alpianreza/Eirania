@@ -107,6 +107,7 @@ namespace Eirania.Tests.PlayMode
             LetterForestSceneController ctrl = Object.FindFirstObjectByType<LetterForestSceneController>();
             Assert.IsNotNull(ctrl, "LetterForestSceneController missing in W01_LetterForest");
             Assert.AreEqual(5, ctrl.ActiveMagicalTreeCount, "Expected 5 Magical Tree v3 instances in W01 clearing");
+            Assert.AreEqual(19, ctrl.ActiveGroundPropCount, "Expected 1 stump + 12 grass tufts + 6 low rocks in W01 clearing");
 
             CompanionAvatarDriver comp = ctrl.ActiveCompanion;
             Assert.IsNotNull(comp, "Expected Lenteru (SUP_W01_A) spawned in W01 clearing");
@@ -144,5 +145,6 @@ namespace Eirania.Tests.PlayMode
             yield return null;
             Assert.AreEqual(CompanionAnimationState.Happy, comp.CurrentCompanionState, "Expected Happy on correct attempt");
         }
+
     }
 }
