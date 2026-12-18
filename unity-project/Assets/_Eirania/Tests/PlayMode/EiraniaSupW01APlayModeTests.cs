@@ -1,8 +1,10 @@
 using System.Collections;
 using Eirania.App;
 using Eirania.Core;
+using Eirania.Worlds.W01;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -92,6 +94,55 @@ namespace Eirania.Tests.PlayMode
             Assert.Pass("Editor prefab load test skipped on standalone player.");
             yield break;
 #endif
+        }
+
+        [UnityTest]
+        public IEnumerator W01LetterForest_SpawnsLenteruAndMagicalTrees_AndReactsToGameplay()
+        {
+            AsyncOperation op = SceneManager.LoadSceneAsync(EiraniaSceneNames.W01LetterForest, LoadSceneMode.Single);
+            Assert.IsNotNull(op, "Failed to load W01_LetterForest scene");
+            while (!op.isDone) yield return null;
+            yield return null;
+
+            LetterForestSceneController ctrl = Object.FindFirstObjectByType<LetterForestSceneController>();
+            Assert.IsNotNull(ctrl, "LetterForestSceneController missing in W01_LetterForest");
+            Assert.AreEqual(5, ctrl.ActiveMagicalTreeCount, "Expected 5 Magical Tree v3 instances in W01 clearing");
+
+            CompanionAvatarDriver comp = ctrl.ActiveCompanion;
+            Assert.IsNotNull(comp, "Expected Lenteru (SUP_W01_A) spawned in W01 clearing");
+            Assert.AreEqual("SUP_W01_A", comp.CharacterId);
+            Assert.IsTrue(comp.HasBoundAnimator, "Lenteru Animator must be bound to AC_SUP_W01_A");
+            Assert.IsNotNull(comp.LipSync);
+            Assert.AreEqual(3, comp.LipSync.BoundChannelCount, "Expected 3 visemes bound natively");
+            Assert.AreEqual(0.50f, comp.transform.position.y, 0.02f, "Lenteru should perch cleanly on LetterStump (y=0.50m)");
+
+            // Start mini-game round and verify Lenteru reacts to wrong (hint/explain or sad) & correct (happy)
+            ctrl.StartMiniGameRound();
+            yield return null;
+
+            AppContext ctx = AppContext.EnsureInitialized();
+            LetterChallengePrompt prompt = ctx.LetterForest.GetCurrentPrompt();
+            Assert.IsNotNull(prompt);
+
+            int wrongIdx = -1;
+            int rightIdx = -1;
+            for (int i = 0; i < prompt.Choices.Length; i++)
+            {
+                if (prompt.Choices[i] == prompt.ExpectedAnswer) rightIdx = i;
+                else if (wrongIdx < 0) wrongIdx = i;
+            }
+            Assert.GreaterOrEqual(wrongIdx, 0);
+            Assert.GreaterOrEqual(rightIdx, 0);
+
+            ctrl.SubmitChoiceIndex(wrongIdx);
+            yield return null;
+            Assert.IsTrue(
+                comp.CurrentCompanionState == CompanionAnimationState.Explain || comp.CurrentCompanionState == CompanionAnimationState.Sad,
+                "Expected Explain or Sad on wrong attempt, got " + comp.CurrentCompanionState);
+
+            ctrl.SubmitChoiceIndex(rightIdx);
+            yield return null;
+            Assert.AreEqual(CompanionAnimationState.Happy, comp.CurrentCompanionState, "Expected Happy on correct attempt");
         }
     }
 }

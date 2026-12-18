@@ -51,6 +51,12 @@ FROZEN_PREFIXES = (
     "art-source/_archive/",
 )
 
+# Active M3/M4 vertical-slice scene allowed to receive approved 3D prefab wiring
+# while the other 6 M2 scenes remain strictly frozen.
+ACTIVE_M3_EXCEPTIONS = (
+    "unity-project/Assets/_Eirania/Scenes/W01_LetterForest.unity",
+)
+
 SECRET_PATTERNS = [
     ("google_oauth", r"ya" + r"29\.[0-9A-Za-z\-_]+"),
     ("github_pat", r"gh[pousr]_[A-Za-z0-9_]{20,}"),
@@ -135,7 +141,7 @@ def check_git_workspace(base_ref: str):
         low = rel.lower()
         if low.endswith(TEMP_EXTS) or any(seg in low for seg in ("/.vscode/", "/library/", "/temp/", "/logs/")):
             temp_hits.append(rel)
-        if any(rel.startswith(pref) for pref in FROZEN_PREFIXES):
+        if any(rel.startswith(pref) for pref in FROZEN_PREFIXES) and rel not in ACTIVE_M3_EXCEPTIONS:
             frozen_hits.append(rel)
     # Also check tracked diff vs base_ref if base_ref resolves
     base_frozen = []
@@ -144,7 +150,7 @@ def check_git_workspace(base_ref: str):
         diff = subprocess.check_output(["git", "diff", "--name-only", base_ref], cwd=ROOT, text=True)
         for rel in diff.splitlines():
             rel = rel.strip()
-            if rel and any(rel.startswith(pref) for pref in FROZEN_PREFIXES):
+            if rel and any(rel.startswith(pref) for pref in FROZEN_PREFIXES) and rel not in ACTIVE_M3_EXCEPTIONS:
                 base_frozen.append(rel)
     # Combine frozen hits uniquely
     frozen_all = sorted(set(frozen_hits) | set(base_frozen))

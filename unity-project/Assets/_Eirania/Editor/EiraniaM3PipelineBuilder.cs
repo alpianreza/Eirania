@@ -640,6 +640,118 @@ namespace Eirania.Editor
             }
         }
 
+        /// <summary>
+        /// Wires the approved Lenteru (PF_SUP_W01_A) companion prefab and Magical Tree v3 FBX
+        /// into W01_LetterForest.unity via serialized prefab references (bundled cleanly on Android
+        /// without duplicating binary assets into Resources/), then optionally captures a DX11 preview
+        /// when EIRANIA_W01_PREVIEW_OUT is set.
+        /// </summary>
+        [MenuItem("EIRANIA/Wire W01_LetterForest Approved 3D Assets")]
+        public static void WireW01LetterForestAssets()
+        {
+            const string scenePath = "Assets/_Eirania/Scenes/W01_LetterForest.unity";
+            GameObject compPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SupW01APrefabPath);
+            if (compPrefab == null) throw new InvalidOperationException("Missing companion prefab: " + SupW01APrefabPath);
+            GameObject treePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MagicalTreeFbxAssetPath);
+            if (treePrefab == null) throw new InvalidOperationException("Missing tree asset: " + MagicalTreeFbxAssetPath);
+
+            Scene sc = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            LetterForestSceneController ctrl = UnityEngine.Object.FindFirstObjectByType<LetterForestSceneController>();
+            if (ctrl == null) throw new InvalidOperationException("LetterForestSceneController not found in " + scenePath);
+
+            SerializedObject so = new SerializedObject(ctrl);
+            SerializedProperty pComp = so.FindProperty("_companionPrefab");
+            SerializedProperty pTree = so.FindProperty("_magicalTreePrefab");
+            if (pComp == null || pTree == null) throw new InvalidOperationException("Missing serialized prefab fields on LetterForestSceneController");
+            pComp.objectReferenceValue = compPrefab;
+            pTree.objectReferenceValue = treePrefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(sc);
+            if (!EditorSceneManager.SaveScene(sc)) throw new InvalidOperationException("Failed to save " + scenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[EIRANIA-W01-WIRE] PASS scene=" + scenePath + " companion=" + compPrefab.name + " tree=" + treePrefab.name);
+
+            string previewOut = Environment.GetEnvironmentVariable("EIRANIA_W01_PREVIEW_OUT");
+            if (string.IsNullOrEmpty(previewOut)) return;
+
+            Scene temp = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneManager.SetActiveScene(temp);
+            RenderTexture rt = null;
+            Texture2D tex = null;
+            bool prevSrp = GraphicsSettings.useScriptableRenderPipelineBatching;
+            try
+            {
+                GraphicsSettings.useScriptableRenderPipelineBatching = false;
+                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+                GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ground.transform.position = new Vector3(0f, -0.15f, 0f);
+                ground.transform.localScale = new Vector3(14f, 0.15f, 14f);
+                Renderer gr = ground.GetComponent<Renderer>();
+                if (gr != null && unlit != null) { Material gm = new Material(unlit); gm.SetColor("_BaseColor", new Color(0.56f, 0.78f, 0.42f, 1f)); gr.sharedMaterial = gm; }
+
+                Vector3[] treePos = new Vector3[] { new Vector3(-4.2f, 0f, 2.2f), new Vector3(-2.6f, 0f, 3.8f), new Vector3(0f, 0f, 4.4f), new Vector3(2.8f, 0f, 3.6f), new Vector3(4.3f, 0f, 2.0f) };
+                float[] treeYaw = new float[] { 18f, 102f, 210f, 295f, 56f };
+                float[] treeScale = new float[] { 0.96f, 1.08f, 1.12f, 1.02f, 0.92f };
+                for (int i = 0; i < treePos.Length; i++)
+                {
+                    GameObject t = UnityEngine.Object.Instantiate(treePrefab, treePos[i], Quaternion.Euler(0f, treeYaw[i], 0f));
+                    t.transform.localScale = Vector3.one * treeScale[i];
+                }
+
+                GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                stump.transform.position = new Vector3(1.4f, 0.25f, 0.8f);
+                stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
+                Renderer sr = stump.GetComponent<Renderer>();
+                if (sr != null && unlit != null) { Material sm = new Material(unlit); sm.SetColor("_BaseColor", new Color(0.58f, 0.36f, 0.20f, 1f)); sr.sharedMaterial = sm; }
+
+                UnityEngine.Object.Instantiate(compPrefab, new Vector3(1.4f, 0.50f, 0.8f), Quaternion.Euler(0f, 195f, 0f));
+
+                GameObject lightGo = new GameObject("KeyLight");
+                Light l = lightGo.AddComponent<Light>();
+                l.type = LightType.Directional;
+                l.intensity = 1.25f;
+                l.color = new Color(1.0f, 0.97f, 0.90f, 1f);
+                lightGo.transform.rotation = Quaternion.Euler(38f, 30f, 0f);
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.84f, 0.92f, 0.98f, 1f);
+                RenderSettings.ambientEquatorColor = new Color(0.80f, 0.82f, 0.76f, 1f);
+                RenderSettings.ambientGroundColor = new Color(0.52f, 0.58f, 0.42f, 1f);
+
+                GameObject camGo = new GameObject("PreviewCam");
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.74f, 0.89f, 0.98f, 1f);
+                cam.fieldOfView = 42f;
+                cam.nearClipPlane = 0.1f;
+                cam.farClipPlane = 50f;
+                camGo.transform.position = new Vector3(0.9f, 1.9f, -3.6f);
+                camGo.transform.LookAt(new Vector3(0.3f, 1.15f, 1.6f));
+
+                rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prev;
+
+                string fullOut = Path.GetFullPath(previewOut);
+                Directory.CreateDirectory(Path.GetDirectoryName(fullOut));
+                byte[] png = tex.EncodeToPNG();
+                File.WriteAllBytes(fullOut, png);
+                Debug.Log("[EIRANIA-W01-PREVIEW] PASS out=" + fullOut + " bytes=" + png.Length + " gpu=" + SystemInfo.graphicsDeviceName);
+            }
+            finally
+            {
+                GraphicsSettings.useScriptableRenderPipelineBatching = prevSrp;
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+            }
+        }
+
         private static void AddCondTransition(AnimatorState from, AnimatorState to, float duration, AnimatorConditionMode mode, string param, float threshold)
         {
             AnimatorStateTransition t = from.AddTransition(to);

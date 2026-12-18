@@ -18,13 +18,23 @@ namespace Eirania.App
     /// </summary>
     public sealed class LetterForestSceneController : MonoBehaviour
     {
+        [SerializeField] private GameObject _companionPrefab;
+        [SerializeField] private GameObject _magicalTreePrefab;
+
         private AppContext _ctx;
         private GameObject _avatarInstance;
         private ICharacterAvatarView _avatarView;
         private LipSyncDriver _avatarLipSync;
+        private CompanionAvatarDriver _companionDriver;
+        private ICharacterAvatarView _companionView;
+        private LipSyncDriver _companionLipSync;
+        private int _activeMagicalTreeCount;
         private bool _roundStarted;
 
         public ICharacterAvatarView ActiveAvatarView { get { return _avatarView; } }
+        public CompanionAvatarDriver ActiveCompanion { get { return _companionDriver; } }
+        public ICharacterAvatarView ActiveCompanionView { get { return _companionView; } }
+        public int ActiveMagicalTreeCount { get { return _activeMagicalTreeCount; } }
         private bool _isAdvancing;
         private bool _isCelebration;
         private readonly List<string> _unlockedThisRound = new List<string>();
@@ -114,7 +124,8 @@ namespace Eirania.App
             StripCollider(ground);
             GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
 
-            // Stylized greybox trees framing the clearing
+            // Clearing trees: instantiate Magical Tree v3 LOD0-LOD2 when wired, otherwise keep greybox fallback
+            _activeMagicalTreeCount = 0;
             Vector3[] treePos = new Vector3[]
             {
                 new Vector3(-4.2f, 0f, 2.2f),
@@ -123,28 +134,41 @@ namespace Eirania.App
                 new Vector3(2.8f, 0f, 3.6f),
                 new Vector3(4.3f, 0f, 2.0f)
             };
+            float[] treeYaw = new float[] { 18f, 102f, 210f, 295f, 56f };
+            float[] treeScale = new float[] { 0.96f, 1.08f, 1.12f, 1.02f, 0.92f };
             for (int i = 0; i < treePos.Length; i++)
             {
-                GameObject tree = new GameObject("GreyboxTree_" + i);
-                tree.transform.SetParent(env.transform, false);
-                tree.transform.localPosition = treePos[i];
+                if (_magicalTreePrefab != null)
+                {
+                    GameObject tree = Instantiate(_magicalTreePrefab, env.transform);
+                    tree.name = "MagicalTree_" + i;
+                    tree.transform.localPosition = treePos[i];
+                    tree.transform.localRotation = Quaternion.Euler(0f, treeYaw[i], 0f);
+                    tree.transform.localScale = Vector3.one * treeScale[i];
+                    _activeMagicalTreeCount++;
+                    continue;
+                }
+
+                GameObject greyTree = new GameObject("GreyboxTree_" + i);
+                greyTree.transform.SetParent(env.transform, false);
+                greyTree.transform.localPosition = treePos[i];
 
                 GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                trunk.transform.SetParent(tree.transform, false);
+                trunk.transform.SetParent(greyTree.transform, false);
                 trunk.transform.localPosition = new Vector3(0f, 0.9f, 0f);
                 trunk.transform.localScale = new Vector3(0.45f, 0.9f, 0.45f);
                 StripCollider(trunk);
                 GreyboxAvatarFactory.ApplyColor(trunk, EiraniaTheme.ForestTrunk);
 
                 GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                crown.transform.SetParent(tree.transform, false);
+                crown.transform.SetParent(greyTree.transform, false);
                 crown.transform.localPosition = new Vector3(0f, 2.3f, 0f);
                 crown.transform.localScale = new Vector3(2.1f, 2.0f, 2.1f);
                 StripCollider(crown);
                 GreyboxAvatarFactory.ApplyColor(crown, EiraniaTheme.ForestTree);
             }
 
-            // Glowing golden stump marker
+            // Glowing golden stump marker (Unity cylinder top sits at y = 0.25 + 0.25 = 0.50 m)
             GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             stump.name = "LetterStump";
             stump.transform.SetParent(env.transform, false);
@@ -152,6 +176,20 @@ namespace Eirania.App
             stump.transform.localScale = new Vector3(0.95f, 0.25f, 0.95f);
             StripCollider(stump);
             GreyboxAvatarFactory.ApplyColor(stump, EiraniaTheme.SunGold);
+
+            // Approved W01 supporting companion: Lenteru (SUP_W01_A) perched on top of LetterStump
+            if (_companionPrefab != null)
+            {
+                GameObject compGo = Instantiate(_companionPrefab, env.transform);
+                compGo.name = "Companion_SUP_W01_A";
+                compGo.transform.localPosition = new Vector3(1.4f, 0.50f, 0.8f);
+                compGo.transform.localRotation = Quaternion.Euler(0f, 195f, 0f);
+                _companionDriver = compGo.GetComponent<CompanionAvatarDriver>();
+                _companionView = _companionDriver;
+                _companionLipSync = _companionDriver != null && _companionDriver.LipSync != null
+                    ? _companionDriver.LipSync
+                    : compGo.GetComponent<LipSyncDriver>();
+            }
 
             RebuildAvatar();
         }
@@ -169,12 +207,16 @@ namespace Eirania.App
         {
             if (_avatarView != null) _avatarView.SetTalking(true);
             if (_avatarLipSync != null) _avatarLipSync.BeginSpeech(clipKey, durationSec);
+            if (_companionView != null) _companionView.SetTalking(true);
+            if (_companionLipSync != null) _companionLipSync.BeginSpeech(clipKey, durationSec);
         }
 
         private void HandleVoiceEnded()
         {
             if (_avatarView != null) _avatarView.SetTalking(false);
             if (_avatarLipSync != null) _avatarLipSync.EndSpeech();
+            if (_companionView != null) _companionView.SetTalking(false);
+            if (_companionLipSync != null) _companionLipSync.EndSpeech();
         }
 
         private static void StripCollider(GameObject go)
@@ -458,6 +500,7 @@ namespace Eirania.App
 
             _hintBadgeText.text = string.Empty;
             _feedbackText.text = string.Empty;
+            if (_companionDriver != null) _companionDriver.SetExplaining(false);
 
             if (playAudio && _ctx.Audio != null)
             {
@@ -495,6 +538,7 @@ namespace Eirania.App
                 }
                 if (_ctx.Audio != null) _ctx.Audio.PlaySuccess();
                 if (_avatarView != null) _avatarView.PlayHappy();
+                if (_companionView != null) _companionView.PlayHappy();
                 _isAdvancing = true;
                 StartCoroutine(AdvanceAfterDelay(res.SessionCompleted));
             }
@@ -505,6 +549,11 @@ namespace Eirania.App
                 {
                     if (res.ActiveHintLevel > 0) _avatarView.PlayInteraction(res.ActiveHintLevel);
                     else _avatarView.PlaySadSoft();
+                }
+                if (_companionView != null)
+                {
+                    if (res.ActiveHintLevel > 0) _companionView.PlayInteraction(res.ActiveHintLevel);
+                    else _companionView.PlaySadSoft();
                 }
                 if (res.ActiveHintLevel > 0)
                 {
@@ -547,6 +596,7 @@ namespace Eirania.App
                 _ctx.Flow.CompleteMiniGameToCelebration();
             }
             if (_avatarView != null) _avatarView.PlayCelebrating();
+            if (_companionView != null) _companionView.PlayCelebrating();
             _clearingPanel.SetActive(false);
             _miniGamePanel.SetActive(false);
             _celebrationPanel.SetActive(true);
