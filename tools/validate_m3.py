@@ -111,6 +111,7 @@ def check_assets_and_constraints():
         "PHASE_3_AI_3D_PRODUCTION_ARCHITECTURE.md",
         "PHASE_3_MCP_PRECOMMIT_AUDIT.md",
         "SUP_W01_A_PRODUCTION_REPORT.md",
+        "PHASE_3_FINAL_QA_REPORT.md",
         "docs/03-architecture/SUP_W01_A_OWLET_CONCEPT_PACKAGE.md",
     ):
         if (ROOT / opt).exists():

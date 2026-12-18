@@ -5,6 +5,7 @@ using Eirania.App;
 using Eirania.Localization;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -871,6 +872,51 @@ namespace Eirania.Editor
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
             }
+        }
+
+        /// <summary>
+        /// M5: Builds an Android ARM64 IL2CPP APK containing all enabled BuildSettings scenes.
+        /// Output path defaults to ../Builds/Eirania_M5_ARM64.apk or EIRANIA_APK_OUT env var.
+        /// </summary>
+        [MenuItem("EIRANIA/Build Android ARM64 APK (M5)")]
+        public static void BuildAndroidArm64Apk()
+        {
+            string outPath = Environment.GetEnvironmentVariable("EIRANIA_APK_OUT");
+            if (string.IsNullOrEmpty(outPath))
+                outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "Eirania_M5_ARM64.apk"));
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            {
+                if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
+                    throw new InvalidOperationException("Failed to switch build target to Android.");
+            }
+            EditorUserBuildSettings.buildAppBundle = false;
+            PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+
+            var scenes = new List<string>();
+            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            {
+                if (s.enabled && !string.IsNullOrEmpty(s.path)) scenes.Add(s.path);
+            }
+            if (scenes.Count == 0) throw new InvalidOperationException("No enabled scenes in BuildSettings.");
+
+            var opts = new BuildPlayerOptions
+            {
+                scenes = scenes.ToArray(),
+                locationPathName = outPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.CompressWithLz4HC,
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(opts);
+            BuildSummary sum = report.summary;
+            if (sum.result != BuildResult.Succeeded)
+            {
+                throw new InvalidOperationException(string.Format("Android APK build FAILED: result={0} errors={1} warnings={2}", sum.result, sum.totalErrors, sum.totalWarnings));
+            }
+            Debug.Log(string.Format("[EIRANIA-M5-APK] PASS out={0} bytes={1} time={2:0.0}s errors={3} warnings={4} scenes={5}",
+                sum.outputPath, sum.totalSize, sum.totalTime.TotalSeconds, sum.totalErrors, sum.totalWarnings, scenes.Count));
         }
 
         private static void AddCondTransition(AnimatorState from, AnimatorState to, float duration, AnimatorConditionMode mode, string param, float threshold)
