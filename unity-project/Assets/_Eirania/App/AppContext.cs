@@ -7,6 +7,7 @@ using Eirania.Learning;
 using Eirania.Localization;
 using Eirania.Storage;
 using Eirania.Storage.Unity;
+using Eirania.UI;
 using Eirania.Worlds.W01;
 using UnityEngine;
 
@@ -99,6 +100,8 @@ namespace Eirania.App
 
             Audio = GetComponent<AudioVoStub>();
             if (Audio == null) Audio = gameObject.AddComponent<AudioVoStub>();
+            Audio.LoadVolumesFromPrefs();
+            DebouncedClick.OnAnyButtonClicked = Audio.PlayTap;
 
             EnsureDefaultProfile();
             ChildProfile active = GetActiveProfile();

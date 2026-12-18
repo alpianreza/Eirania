@@ -10,6 +10,7 @@ namespace Eirania.UI
 {
     public sealed class DebouncedClick : MonoBehaviour
     {
+        public static Action OnAnyButtonClicked;
         public float CooldownSeconds = 0.25f;
         private float _lastUnscaledTime = -10f;
         private Action _callback;
@@ -26,6 +27,7 @@ namespace Eirania.UI
         {
             if (Time.unscaledTime - _lastUnscaledTime < CooldownSeconds) return;
             _lastUnscaledTime = Time.unscaledTime;
+            if (OnAnyButtonClicked != null) OnAnyButtonClicked();
             if (_callback != null) _callback();
         }
     }

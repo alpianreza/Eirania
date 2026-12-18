@@ -81,12 +81,28 @@ namespace Eirania.App
             src.spatialBlend = 0f;
         }
 
-        public void SetVolumes(float master, float vo, float bgm, float sfx)
+        public void SetVolumes(float master, float vo, float bgm, float sfx, bool persist = true)
         {
             _masterVol = Mathf.Clamp01(master);
             _voVol = Mathf.Clamp01(vo);
             _bgmVol = Mathf.Clamp01(bgm);
             _sfxVol = Mathf.Clamp01(sfx);
+            if (persist)
+            {
+                PlayerPrefs.SetFloat("eirania_vol_master", _masterVol);
+                PlayerPrefs.SetFloat("eirania_vol_vo", _voVol);
+                PlayerPrefs.SetFloat("eirania_vol_bgm", _bgmVol);
+                PlayerPrefs.SetFloat("eirania_vol_sfx", _sfxVol);
+            }
+            ApplyVolumes();
+        }
+
+        public void LoadVolumesFromPrefs()
+        {
+            _masterVol = Mathf.Clamp01(PlayerPrefs.GetFloat("eirania_vol_master", 1.0f));
+            _voVol = Mathf.Clamp01(PlayerPrefs.GetFloat("eirania_vol_vo", 0.95f));
+            _bgmVol = Mathf.Clamp01(PlayerPrefs.GetFloat("eirania_vol_bgm", 0.30f));
+            _sfxVol = Mathf.Clamp01(PlayerPrefs.GetFloat("eirania_vol_sfx", 0.65f));
             ApplyVolumes();
         }
 
