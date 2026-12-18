@@ -51,6 +51,7 @@ namespace Eirania.App
         private Text _starsText;
         private Text _modeBadgeText;
 
+        private RectTransform _safeRoot;
         private GameObject _clearingPanel;
         private Text _welcomeText;
         private Text _startBtnText;
@@ -116,23 +117,48 @@ namespace Eirania.App
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = EiraniaTheme.Hex(0xBCE4FA);
-                cam.transform.position = new Vector3(0f, 3.6f, -6.5f);
-                cam.transform.LookAt(new Vector3(0f, 0.7f, 0f));
+                cam.backgroundColor = EiraniaTheme.SkyMid;
+                cam.transform.position = new Vector3(0.15f, 2.35f, -5.2f);
+                cam.transform.LookAt(new Vector3(0.0f, 1.05f, 1.2f));
             }
 
             GameObject env = new GameObject("W01_GreyboxClearing");
 
-            // Ground plane with M4 painterly sunlit meadow material when wired
+            // Wide painterly sunlit meadow ground (fills horizon cleanly — no floating disc!)
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ground.name = "ClearingGround";
             ground.transform.SetParent(env.transform, false);
-            ground.transform.localPosition = new Vector3(0f, -0.15f, 0f);
-            ground.transform.localScale = new Vector3(14f, 0.15f, 14f);
+            ground.transform.localPosition = new Vector3(0f, -0.15f, 1.5f);
+            ground.transform.localScale = new Vector3(28f, 0.15f, 28f);
             StripCollider(ground);
             Renderer gr = ground.GetComponent<Renderer>();
             if (_groundMaterial != null && gr != null) gr.sharedMaterial = _groundMaterial;
             else GreyboxAvatarFactory.ApplyColor(ground, EiraniaTheme.ForestGround);
+
+            // Soft distant rolling green hills + fluffy floating sky clouds (URP Lit via GreyboxAvatarFactory so Android never strips the shader)
+            Vector3[] hillPos = new Vector3[]
+            {
+                new Vector3(-11f, -0.8f, 13f), new Vector3(-4.5f, -1.0f, 15.5f),
+                new Vector3(3.5f, -0.9f, 15.5f), new Vector3(11.5f, -0.7f, 12.5f)
+            };
+            Vector3[] hillSc = new Vector3[]
+            {
+                new Vector3(13f, 5.2f, 8f), new Vector3(14f, 6.0f, 8f),
+                new Vector3(14f, 5.8f, 8f), new Vector3(13f, 5.4f, 8f)
+            };
+            for (int i = 0; i < hillPos.Length; i++)
+            {
+                GameObject h = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                h.name = "DistantHill_" + i;
+                h.transform.SetParent(env.transform, false);
+                h.transform.localPosition = hillPos[i];
+                h.transform.localScale = hillSc[i];
+                StripCollider(h);
+                GreyboxAvatarFactory.ApplyColor(h, i % 2 == 0 ? EiraniaTheme.HillFar : new Color(0.56f, 0.85f, 0.56f, 1f));
+            }
+            SpawnSkyCloud3D(env.transform, new Vector3(-5.8f, 5.4f, 12f), 1.35f);
+            SpawnSkyCloud3D(env.transform, new Vector3(0.4f, 6.1f, 13.5f), 1.15f);
+            SpawnSkyCloud3D(env.transform, new Vector3(6.2f, 5.2f, 11.8f), 1.40f);
 
             // Clearing trees: instantiate Magical Tree v3 LOD0-LOD2 when wired, otherwise keep greybox fallback
             _activeMagicalTreeCount = 0;
@@ -305,26 +331,49 @@ namespace Eirania.App
             if (c != null) Destroy(c);
         }
 
+        private static void SpawnSkyCloud3D(Transform parent, Vector3 pos, float s)
+        {
+            GameObject c = new GameObject("SkyCloud3D");
+            c.transform.SetParent(parent, false);
+            c.transform.localPosition = pos;
+            Vector3[] offs = new Vector3[] { Vector3.zero, new Vector3(-0.9f, -0.12f, 0f), new Vector3(0.95f, -0.14f, 0f) };
+            Vector3[] scs = new Vector3[] { new Vector3(2.0f, 1.1f, 0.9f), new Vector3(1.35f, 0.85f, 0.8f), new Vector3(1.4f, 0.82f, 0.8f) };
+            for (int i = 0; i < offs.Length; i++)
+            {
+                GameObject p = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                p.transform.SetParent(c.transform, false);
+                p.transform.localPosition = offs[i] * s;
+                p.transform.localScale = scs[i] * s;
+                StripCollider(p);
+                GreyboxAvatarFactory.ApplyColor(p, new Color(0.99f, 0.99f, 1f, 1f));
+            }
+            AmbientPropMotion mtn = c.AddComponent<AmbientPropMotion>();
+            mtn.SwayDegrees = 0f;
+            mtn.BobMeters = 0.09f;
+            mtn.SwaySpeed = 0.45f + pos.x * 0.05f;
+        }
+
         private void BuildUi()
         {
             RectTransform safe = UiFactory.CreateRootCanvas("W01Canvas");
+            _safeRoot = safe;
 
-            // HUD Top Bar
-            Button backBtn = UiFactory.CreateButton(safe, "BackButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+            // HUD Top Bar (chunky playful pills)
+            Button backBtn = UiFactory.CreateButton(safe, "BackButton", string.Empty, EiraniaTheme.CardCream, EiraniaTheme.DeepNavy,
                 delegate { SceneRouter.GoToWorldMap(); }, out _backBtnText, 24);
             UiFactory.SetAnchors(backBtn.GetComponent<RectTransform>(), 0.03f, 0.88f, 0.16f, 0.96f);
 
-            Image starPill = UiFactory.CreatePanel(safe, "StarPill", EiraniaTheme.SunGold);
-            UiFactory.SetAnchors(starPill.rectTransform, 0.18f, 0.88f, 0.42f, 0.96f);
+            Image starPill = UiFactory.CreatePillBadge(safe, "StarPill", EiraniaTheme.SunGold);
+            UiFactory.SetAnchors(starPill.rectTransform, 0.18f, 0.88f, 0.43f, 0.96f);
             _starsText = UiFactory.CreateText(starPill.transform, "Text", string.Empty, 28, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.StretchFull(_starsText.rectTransform, 12f, 4f);
+            UiFactory.StretchFull(_starsText.rectTransform, 16f, 4f);
 
-            Image modePill = UiFactory.CreatePanel(safe, "ModePill", EiraniaTheme.SkyBlue);
-            UiFactory.SetAnchors(modePill.rectTransform, 0.44f, 0.88f, 0.66f, 0.96f);
+            Image modePill = UiFactory.CreatePillBadge(safe, "ModePill", EiraniaTheme.CandySky);
+            UiFactory.SetAnchors(modePill.rectTransform, 0.45f, 0.88f, 0.68f, 0.96f);
             _modeBadgeText = UiFactory.CreateText(modePill.transform, "Text", string.Empty, 24, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.StretchFull(_modeBadgeText.rectTransform, 10f, 4f);
+            UiFactory.StretchFull(_modeBadgeText.rectTransform, 14f, 4f);
 
-            Button parentBtn = UiFactory.CreateButton(safe, "ParentButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+            Button parentBtn = UiFactory.CreateButton(safe, "ParentButton", string.Empty, EiraniaTheme.CardCream, EiraniaTheme.DeepNavy,
                 delegate { SceneRouter.OpenParentGate(EiraniaSceneNames.W01LetterForest); }, out _parentBtnText, 24);
             UiFactory.SetAnchors(parentBtn.GetComponent<RectTransform>(), 0.80f, 0.88f, 0.97f, 0.96f);
 
@@ -335,38 +384,40 @@ namespace Eirania.App
 
         private void BuildClearingPanel(RectTransform safe)
         {
-            Image panel = UiFactory.CreatePanel(safe, "ClearingPanel", new Color(1f, 0.98f, 0.94f, 0.93f));
-            UiFactory.SetAnchors(panel.rectTransform, 0.24f, 0.10f, 0.84f, 0.48f);
+            // Compact lower card so Lenteru, full mossy stump, avatar, & all 5 Magical Trees shine above!
+            Image panel = UiFactory.CreateStoryCard(safe, "ClearingPanel", new Color(1f, 0.99f, 0.96f, 0.96f), EiraniaTheme.SunGold, 12f);
+            UiFactory.SetAnchors(panel.rectTransform, 0.22f, 0.04f, 0.78f, 0.34f);
             _clearingPanel = panel.gameObject;
 
             VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(40, 40, 32, 32);
-            vlg.spacing = 24f;
+            vlg.padding = new RectOffset(36, 36, 22, 22);
+            vlg.spacing = 14f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            _welcomeText = UiFactory.CreateText(panel.transform, "Welcome", string.Empty, 36, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.EnsureLayout(_welcomeText.gameObject, 150f);
+            _welcomeText = UiFactory.CreateText(panel.transform, "Welcome", string.Empty, 34, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_welcomeText.gameObject, 100f);
 
             Button startBtn = UiFactory.CreateButton(panel.transform, "StartMiniGame", string.Empty, EiraniaTheme.SunGold, EiraniaTheme.DeepNavy,
                 StartMiniGameRound, out _startBtnText, 38);
-            UiFactory.EnsureLayout(startBtn.gameObject, 112f);
+            UiFactory.EnsureLayout(startBtn.gameObject, 106f);
+            UiPulse pulse = startBtn.gameObject.AddComponent<UiPulse>();
+            pulse.Amplitude = 0.028f;
+            pulse.Speed = 2.8f;
         }
 
         private void BuildMiniGamePanel(RectTransform safe)
         {
-            Image panel = UiFactory.CreatePanel(safe, "MiniGamePanel", new Color(1f, 0.98f, 0.94f, 0.95f));
-            UiFactory.SetAnchors(panel.rectTransform, 0.16f, 0.06f, 0.92f, 0.82f);
-            Outline o = panel.gameObject.AddComponent<Outline>();
-            o.effectColor = EiraniaTheme.DeepNavy;
-            o.effectDistance = new Vector2(3f, -3f);
+            Image panel = UiFactory.CreateStoryCard(safe, "MiniGamePanel", EiraniaTheme.CardCream, EiraniaTheme.SunGold, 14f);
+            UiFactory.SetAnchors(panel.rectTransform, 0.11f, 0.05f, 0.89f, 0.83f);
             _miniGamePanel = panel.gameObject;
 
             VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(38, 38, 24, 24);
+            vlg.padding = new RectOffset(38, 38, 22, 22);
             vlg.spacing = 14f;
+            vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
@@ -396,37 +447,46 @@ namespace Eirania.App
             heroH.childAlignment = TextAnchor.MiddleCenter;
             UiFactory.EnsureLayout(heroRow, 175f);
 
-            Image letterCard = UiFactory.CreatePanel(heroRow.transform, "LetterCard", EiraniaTheme.WarmCard);
-            UiFactory.EnsureLayout(letterCard.gameObject, 170f, 220f);
-            _bigLetterText = UiFactory.CreateText(letterCard.transform, "BigLetter", string.Empty, 120, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.StretchFull(_bigLetterText.rectTransform, 8f, 8f);
+            Image letterCard = UiFactory.CreateStoryCard(heroRow.transform, "LetterCard", EiraniaTheme.CandyLemon, EiraniaTheme.SunGold, 10f);
+            letterCard.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -3.5f);
+            UiPulse lp = letterCard.gameObject.AddComponent<UiPulse>();
+            lp.Amplitude = 0.03f;
+            lp.Speed = 2.2f;
+            UiFactory.EnsureLayout(letterCard.gameObject, 178f, 224f);
+            _bigLetterText = UiFactory.CreateText(letterCard.transform, "BigLetter", string.Empty, 128, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_bigLetterText.rectTransform, 8f, 4f);
 
             GameObject audioCol = new GameObject("AudioCol");
             audioCol.transform.SetParent(heroRow.transform, false);
             VerticalLayoutGroup av = audioCol.AddComponent<VerticalLayoutGroup>();
-            av.spacing = 10f;
+            av.spacing = 12f;
+            av.childAlignment = TextAnchor.MiddleCenter;
             av.childControlWidth = true;
             av.childControlHeight = true;
             av.childForceExpandWidth = true;
-            UiFactory.EnsureLayout(audioCol, 170f, 440f);
+            av.childForceExpandHeight = false;
+            UiFactory.EnsureLayout(audioCol, 178f, 460f);
 
-            _phoneticText = UiFactory.CreateText(audioCol.transform, "Phonetic", string.Empty, 30, EiraniaTheme.BerryAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.EnsureLayout(_phoneticText.gameObject, 42f);
+            Image phPill = UiFactory.CreatePillBadge(audioCol.transform, "PhoneticPill", EiraniaTheme.CandyPink);
+            UiFactory.EnsureLayout(phPill.gameObject, 48f);
+            _phoneticText = UiFactory.CreateText(phPill.transform, "Phonetic", string.Empty, 28, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_phoneticText.rectTransform, 14f, 4f);
 
             Button replayBtn = UiFactory.CreateButton(audioCol.transform, "ReplayAudio", string.Empty, EiraniaTheme.SkyBlueDark, EiraniaTheme.PureWhite,
-                ReplayCurrentAudio, out _replayBtnText, 28);
-            UiFactory.EnsureLayout(replayBtn.gameObject, 78f);
+                ReplayCurrentAudio, out _replayBtnText, 30);
+            UiFactory.EnsureLayout(replayBtn.gameObject, 88f);
 
-            _audioStubText = UiFactory.CreateText(audioCol.transform, "AudioStub", string.Empty, 18, EiraniaTheme.MutedSlate, TextAnchor.MiddleCenter);
-            UiFactory.EnsureLayout(_audioStubText.gameObject, 32f);
+            // Keep internal debug text object for compatibility, hidden from children aged 2-7
+            _audioStubText = UiFactory.CreateText(audioCol.transform, "AudioStub", string.Empty, 14, EiraniaTheme.MutedSlate, TextAnchor.MiddleCenter);
+            _audioStubText.gameObject.SetActive(false);
 
-            _promptSubtitleText = UiFactory.CreateText(panel.transform, "PromptSubtitle", string.Empty, 38, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.EnsureLayout(_promptSubtitleText.gameObject, 74f);
+            _promptSubtitleText = UiFactory.CreateText(panel.transform, "PromptSubtitle", string.Empty, 40, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.EnsureLayout(_promptSubtitleText.gameObject, 70f);
 
-            _bilingualBridgePill = UiFactory.CreatePanel(panel.transform, "BilingualBridge", EiraniaTheme.HintGlow);
-            UiFactory.EnsureLayout(_bilingualBridgePill.gameObject, 48f);
+            _bilingualBridgePill = UiFactory.CreatePillBadge(panel.transform, "BilingualBridge", EiraniaTheme.CandyLemon);
+            UiFactory.EnsureLayout(_bilingualBridgePill.gameObject, 52f);
             _bilingualBridgeText = UiFactory.CreateText(_bilingualBridgePill.transform, "Text", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.StretchFull(_bilingualBridgeText.rectTransform, 14f, 4f);
+            UiFactory.StretchFull(_bilingualBridgeText.rectTransform, 16f, 4f);
 
             // 3 large child-friendly choice cards
             GameObject choicesRow = new GameObject("ChoicesRow");
@@ -439,12 +499,13 @@ namespace Eirania.App
             ch.childForceExpandHeight = true;
             UiFactory.EnsureLayout(choicesRow, 185f);
 
+            Color[] choicePalette = new Color[] { EiraniaTheme.CandySky, EiraniaTheme.CandyPeach, EiraniaTheme.CandyMint };
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
                 Text lbl;
-                Button btn = UiFactory.CreateButton(choicesRow.transform, "Choice_" + i, string.Empty, EiraniaTheme.SkyBlue, EiraniaTheme.DeepNavy,
-                    delegate { SubmitChoiceIndex(idx); }, out lbl, 60, 0.25f);
+                Button btn = UiFactory.CreateButton(choicesRow.transform, "Choice_" + i, string.Empty, choicePalette[i], EiraniaTheme.DeepNavy,
+                    delegate { SubmitChoiceIndex(idx); }, out lbl, 84, 0.25f);
                 _choiceButtons[i] = btn;
                 _choiceImages[i] = btn.GetComponent<Image>();
                 _choiceLabels[i] = lbl;
@@ -461,11 +522,8 @@ namespace Eirania.App
 
         private void BuildCelebrationPanel(RectTransform safe)
         {
-            Image panel = UiFactory.CreatePanel(safe, "CelebrationPanel", EiraniaTheme.WarmCard);
+            Image panel = UiFactory.CreateStoryCard(safe, "CelebrationPanel", EiraniaTheme.CardCream, EiraniaTheme.SunGold, 16f);
             UiFactory.SetAnchors(panel.rectTransform, 0.20f, 0.16f, 0.80f, 0.78f);
-            Outline o = panel.gameObject.AddComponent<Outline>();
-            o.effectColor = EiraniaTheme.SunGold;
-            o.effectDistance = new Vector2(5f, -5f);
             _celebrationPanel = panel.gameObject;
 
             VerticalLayoutGroup vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -565,17 +623,20 @@ namespace Eirania.App
                 _bilingualBridgeText.text = _ctx.LF("w01.bilingual_bridge", bTok) + " (" + prompt.StructuredEnglishBridge + ")";
             }
 
+            Color[] choicePalette = new Color[] { EiraniaTheme.CandySky, EiraniaTheme.CandyPeach, EiraniaTheme.CandyMint };
             for (int i = 0; i < 3; i++)
             {
                 bool active = i < prompt.Choices.Length;
                 _choiceButtons[i].gameObject.SetActive(active);
                 if (!active) continue;
                 _choiceLabels[i].text = prompt.Choices[i];
-                _choiceImages[i].color = EiraniaTheme.SkyBlue;
+                _choiceImages[i].color = choicePalette[i];
+                Shadow sh = _choiceButtons[i].GetComponent<Shadow>();
+                if (sh != null) sh.effectColor = EiraniaTheme.Darken(choicePalette[i], 0.36f);
                 _choiceGroups[i].alpha = 1f;
                 _choiceButtons[i].interactable = true;
-                _choiceOutlines[i].effectColor = new Color(0.12f, 0.18f, 0.30f, 0.3f);
-                _choiceOutlines[i].effectDistance = new Vector2(0f, -4f);
+                _choiceOutlines[i].effectColor = new Color(0.12f, 0.18f, 0.30f, 0.42f);
+                _choiceOutlines[i].effectDistance = new Vector2(2.5f, -2.5f);
             }
 
             _hintBadgeText.text = string.Empty;
@@ -619,6 +680,7 @@ namespace Eirania.App
                 if (_ctx.Audio != null) _ctx.Audio.PlaySuccess();
                 if (_avatarView != null) _avatarView.PlayHappy();
                 if (_companionView != null) _companionView.PlayHappy();
+                if (_safeRoot != null) UiFactory.SpawnConfettiBurst(_safeRoot, new Vector2((index - 1) * 380f, -140f), 18);
                 _isAdvancing = true;
                 StartCoroutine(AdvanceAfterDelay(res.SessionCompleted));
             }
@@ -678,6 +740,7 @@ namespace Eirania.App
             if (_ctx.Audio != null) _ctx.Audio.PlayCelebrate();
             if (_avatarView != null) _avatarView.PlayCelebrating();
             if (_companionView != null) _companionView.PlayCelebrating();
+            if (_safeRoot != null) UiFactory.SpawnConfettiBurst(_safeRoot, Vector2.zero, 36);
             _clearingPanel.SetActive(false);
             _miniGamePanel.SetActive(false);
             _celebrationPanel.SetActive(true);

@@ -50,72 +50,122 @@ namespace Eirania.App
         private void BuildUi()
         {
             RectTransform safe = UiFactory.CreateRootCanvas("WorldMapCanvas", EiraniaTheme.CreamCanvas);
+            UiFactory.AddStorybookSkyBackdrop(safe, true);
 
             // Top bar
-            Button backBtn = UiFactory.CreateButton(safe, "BackButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+            Button backBtn = UiFactory.CreateButton(safe, "BackButton", string.Empty, EiraniaTheme.CardCream, EiraniaTheme.DeepNavy,
                 delegate { SceneRouter.GoToMainMenu(); }, out _backBtnText, 24);
             UiFactory.SetAnchors(backBtn.GetComponent<RectTransform>(), 0.03f, 0.87f, 0.16f, 0.96f);
 
-            _titleText = UiFactory.CreateText(safe, "Title", string.Empty, 44, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _titleText = UiFactory.CreateText(safe, "Title", string.Empty, 50, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Shadow ts = _titleText.gameObject.AddComponent<Shadow>();
+            ts.effectColor = new Color(1f, 1f, 1f, 0.85f);
+            ts.effectDistance = new Vector2(0f, -4f);
             UiFactory.SetAnchors(_titleText.rectTransform, 0.18f, 0.87f, 0.64f, 0.96f);
 
-            Button charBtn = UiFactory.CreateButton(safe, "CharButton", string.Empty, EiraniaTheme.SkyBlue, EiraniaTheme.DeepNavy,
+            Button charBtn = UiFactory.CreateButton(safe, "CharButton", string.Empty, EiraniaTheme.CandySky, EiraniaTheme.DeepNavy,
                 delegate { SceneRouter.GoToCharacterSelection(); }, out _charBtnText, 22);
             UiFactory.SetAnchors(charBtn.GetComponent<RectTransform>(), 0.65f, 0.87f, 0.81f, 0.96f);
 
-            Button parentBtn = UiFactory.CreateButton(safe, "ParentButton", string.Empty, EiraniaTheme.WarmCard, EiraniaTheme.DeepNavy,
+            Button parentBtn = UiFactory.CreateButton(safe, "ParentButton", string.Empty, EiraniaTheme.CardCream, EiraniaTheme.DeepNavy,
                 delegate { SceneRouter.OpenParentGate(EiraniaSceneNames.WorldMap); }, out _parentBtnText, 22);
             UiFactory.SetAnchors(parentBtn.GetComponent<RectTransform>(), 0.82f, 0.87f, 0.97f, 0.96f);
 
-            _statsText = UiFactory.CreateText(safe, "Stats", string.Empty, 26, EiraniaTheme.SkyBlueDark, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiFactory.SetAnchors(_statsText.rectTransform, 0.10f, 0.79f, 0.90f, 0.86f);
+            Image statsPill = UiFactory.CreatePillBadge(safe, "StatsPill", EiraniaTheme.CandyLemon);
+            UiFactory.SetAnchors(statsPill.rectTransform, 0.28f, 0.785f, 0.72f, 0.855f);
+            _statsText = UiFactory.CreateText(statsPill.transform, "Stats", string.Empty, 26, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiFactory.StretchFull(_statsText.rectTransform, 18f, 4f);
 
-            // 2x3 world grid
+            // 2x3 vibrant pastel storybook world grid
+            Color[] worldColors = new Color[]
+            {
+                EiraniaTheme.CandyMint,
+                EiraniaTheme.CandySky,
+                EiraniaTheme.CandyPeach,
+                EiraniaTheme.CandyLemon,
+                EiraniaTheme.CandyLavender,
+                EiraniaTheme.CandyPink
+            };
+
             GameObject gridGo = new GameObject("WorldGrid");
             gridGo.transform.SetParent(safe, false);
             RectTransform gridRt = gridGo.AddComponent<RectTransform>();
-            UiFactory.SetAnchors(gridRt, 0.04f, 0.07f, 0.96f, 0.77f);
+            UiFactory.SetAnchors(gridRt, 0.04f, 0.06f, 0.96f, 0.76f);
             GridLayoutGroup grid = gridGo.AddComponent<GridLayoutGroup>();
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 3;
-            grid.spacing = new Vector2(28f, 28f);
-            grid.cellSize = new Vector2(560f, 340f);
+            grid.spacing = new Vector2(30f, 30f);
+            grid.cellSize = new Vector2(560f, 338f);
             grid.childAlignment = TextAnchor.MiddleCenter;
 
             for (int i = 0; i < WorldIds.Length; i++)
             {
                 string wid = WorldIds[i];
                 bool unlocked = (wid == "W01_LETTER_FOREST");
-                Image card = UiFactory.CreatePanel(gridGo.transform, "Card_" + wid, unlocked ? EiraniaTheme.MeadowGreen : EiraniaTheme.LockedCard);
-                Outline o = card.gameObject.AddComponent<Outline>();
-                o.effectColor = EiraniaTheme.DeepNavy;
-                o.effectDistance = new Vector2(3f, -3f);
+                Color baseCol = unlocked ? worldColors[i] : Color.Lerp(worldColors[i], EiraniaTheme.CardCream, 0.48f);
+                Color borderCol = unlocked ? EiraniaTheme.Darken(worldColors[i], 0.42f) : EiraniaTheme.Darken(worldColors[i], 0.24f);
+                Image card = UiFactory.CreateStoryCard(gridGo.transform, "Card_" + wid, baseCol, borderCol, 12f);
+
+                // Subtle glossy top band for plush toy finish
+                GameObject glossGo = new GameObject("CardGloss");
+                glossGo.transform.SetParent(card.transform, false);
+                Image gloss = glossGo.AddComponent<Image>();
+                gloss.sprite = UiFactory.PillSprite;
+                gloss.type = Image.Type.Sliced;
+                gloss.color = new Color(1f, 1f, 1f, unlocked ? 0.24f : 0.16f);
+                gloss.raycastTarget = false;
+                LayoutElement gle = glossGo.AddComponent<LayoutElement>();
+                gle.ignoreLayout = true;
+                UiFactory.SetAnchors(gloss.rectTransform, 0.04f, 0.78f, 0.96f, 0.94f);
+
+                // Numeric world emblem badge in upper-left corner
+                GameObject badgeGo = new GameObject("WorldNum");
+                badgeGo.transform.SetParent(card.transform, false);
+                Image badgeImg = badgeGo.AddComponent<Image>();
+                badgeImg.sprite = UiFactory.CircleSprite;
+                badgeImg.color = unlocked ? EiraniaTheme.SunGold : EiraniaTheme.CardCream;
+                badgeImg.raycastTarget = false;
+                Outline bo = badgeGo.AddComponent<Outline>();
+                bo.effectColor = borderCol;
+                bo.effectDistance = new Vector2(2f, -2f);
+                LayoutElement ble = badgeGo.AddComponent<LayoutElement>();
+                ble.ignoreLayout = true;
+                RectTransform brt = badgeImg.rectTransform;
+                brt.anchorMin = new Vector2(0f, 1f);
+                brt.anchorMax = new Vector2(0f, 1f);
+                brt.sizeDelta = new Vector2(62f, 62f);
+                brt.anchoredPosition = new Vector2(46f, -46f);
+                Text numTxt = UiFactory.CreateText(badgeGo.transform, "N", (i + 1).ToString(CultureInfo.InvariantCulture), 32, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UiFactory.StretchFull(numTxt.rectTransform, 4f, 2f);
 
                 VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-                vlg.padding = new RectOffset(28, 28, 26, 26);
-                vlg.spacing = 16f;
+                vlg.padding = new RectOffset(32, 32, 30, 28);
+                vlg.spacing = 14f;
                 vlg.childControlWidth = true;
                 vlg.childControlHeight = true;
                 vlg.childForceExpandWidth = true;
                 vlg.childForceExpandHeight = false;
 
-                Text wName = UiFactory.CreateText(card.transform, "Name", string.Empty, 38, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+                Text wName = UiFactory.CreateText(card.transform, "Name", string.Empty, 40, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UiFactory.EnsureLayout(wName.gameObject, 66f);
                 _worldNames[wid] = wName;
 
                 if (unlocked)
                 {
-                    _w01TaglineText = UiFactory.CreateText(card.transform, "Tagline", string.Empty, 24, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter);
-                    UiFactory.EnsureLayout(_w01TaglineText.gameObject, 92f);
+                    _w01TaglineText = UiFactory.CreateText(card.transform, "Tagline", string.Empty, 25, EiraniaTheme.DeepNavy, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UiFactory.EnsureLayout(_w01TaglineText.gameObject, 84f);
 
                     Button enterBtn = UiFactory.CreateButton(card.transform, "EnterW01", string.Empty, EiraniaTheme.SunGold, EiraniaTheme.DeepNavy,
-                        delegate { SceneRouter.GoToLetterForest(); }, out _w01EnterBtnText, 32);
-                    UiFactory.EnsureLayout(enterBtn.gameObject, 94f);
+                        delegate { SceneRouter.GoToLetterForest(); }, out _w01EnterBtnText, 34);
+                    UiFactory.EnsureLayout(enterBtn.gameObject, 96f);
+                    UiPulse p = enterBtn.gameObject.AddComponent<UiPulse>();
+                    p.Amplitude = 0.03f;
+                    p.Speed = 2.8f;
                 }
                 else
                 {
                     Text locked = UiFactory.CreateText(card.transform, "Locked", string.Empty, 28, EiraniaTheme.MutedSlate, TextAnchor.MiddleCenter, FontStyle.Italic);
-                    UiFactory.EnsureLayout(locked.gameObject, 170f);
+                    UiFactory.EnsureLayout(locked.gameObject, 166f);
                     _lockedLabels.Add(locked);
                 }
             }

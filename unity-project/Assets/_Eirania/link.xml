@@ -1,0 +1,10 @@
+<linker>
+  <!-- Preserve Unity primitive colliders dynamically attached by GameObject.CreatePrimitive
+       (used for 1.00m greybox avatar stand-ins while IB1..IG3 remain HOLD). -->
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="nothing">
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+    <type fullname="UnityEngine.MeshCollider" preserve="all" />
+  </assembly>
+</linker>

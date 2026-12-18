@@ -29,6 +29,29 @@ namespace Eirania.UI
         public static readonly Color LockedCard = Hex(0xDCE2E8);
         public static readonly Color PureWhite = Color.white;
 
+        // Playful Storybook UI Candy Palette (WCAG AA >= 4.5:1 with DeepNavy #1F2D4D text)
+        public static readonly Color SkyTop = Hex(0x63C5FA);
+        public static readonly Color SkyMid = Hex(0xA6E4FF);
+        public static readonly Color SkyHorizon = Hex(0xFFF6D9);
+        public static readonly Color HillFar = Hex(0x7FD47B);
+        public static readonly Color HillNear = Hex(0x52B862);
+        public static readonly Color CardCream = Hex(0xFFFDF6);
+        public static readonly Color CandySky = Hex(0x74CEFF);
+        public static readonly Color CandyPeach = Hex(0xFFC26E);
+        public static readonly Color CandyMint = Hex(0x7CE6AC);
+        public static readonly Color CandyLavender = Hex(0xC9B6FF);
+        public static readonly Color CandyPink = Hex(0xFFB3C6);
+        public static readonly Color CandyLemon = Hex(0xFFE77A);
+
+        public static Color Darken(Color c, float amount = 0.30f)
+        {
+            return new Color(
+                Mathf.Lerp(c.r, 0.10f, amount),
+                Mathf.Lerp(c.g, 0.15f, amount),
+                Mathf.Lerp(c.b, 0.28f, amount),
+                c.a);
+        }
+
         // 4 V2 Indonesian Character Signature Colors
         public static readonly Color Boy01Vest = Hex(0x5AAAE3);
         public static readonly Color Boy01Pants = Hex(0x7A8948);
